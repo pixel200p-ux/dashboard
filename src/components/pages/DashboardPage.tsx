@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CollapsibleCard, CollapsibleCardGroup } from "@/components/ui/card";
 import { formatViDate } from "@/engine/dates";
-import { NavOriginalCard, PnlCard, TplusLoweredCard } from "@/components/NavOriginalCards";
+import { DashboardSummary } from "@/components/DashboardSummary";
 import { signedClass } from "@/engine/money";
 import { displayMoney } from "@/lib/display";
 import { formatUsd } from "@/engine/money";
@@ -64,10 +64,9 @@ export function DashboardPage() {
 
   if (isPending || !data) {
     return (
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-24" />
-        ))}
+      <div className="space-y-5">
+        <Skeleton className="h-64" />
+        <Skeleton className="h-80" />
       </div>
     );
   }
@@ -82,7 +81,7 @@ export function DashboardPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-4xl font-semibold tracking-tight">Dashboard</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground">Sổ cái giao dịch và dòng tiền</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -100,43 +99,31 @@ export function DashboardPage() {
         </div>
       </div>
 
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-stretch">
-        <NavOriginalCard
-          title="NAV / Original Capital"
-          originalLabel="Original Capital"
-          nav={state.nav}
-          original={state.originalCapital}
-          usdVnd={usd}
-        />
-        <PnlCard
-          pnl={state.totalPnl}
-          original={state.originalCapital}
-          subtitle="NAV (gồm tiền và cổ tức) − Original Capital"
-          usdVnd={usd}
-        />
-        <TplusLoweredCard
-          amount={state.tplusProfit}
-          hint="Lợi nhuận T+ ròng đã COMPLETED"
-          usdVnd={usd}
-        />
-      </div>
-            {/* Hàng biểu đồ: Phân bổ (cột ngang) + NAV/Vốn gốc 6 tháng */}
-      <CollapsibleCardGroup defaultOpen>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <CollapsibleCard
-            title="Phân bổ danh mục"
-            description="DCDS → ETF → Stock → Crypto → Bank · hiển thị % và giá trị"
-            defaultOpen
-          >
-            <AllocChart data={alloc} usdVnd={usd} />
-          </CollapsibleCard>
+      <DashboardSummary
+        nav={state.nav}
+        original={state.originalCapital}
+        pnl={state.totalPnl}
+        tplus={state.tplusProfit}
+        usdVnd={usd}
+      />
 
+      {/* Hàng biểu đồ: NAV/Vốn gốc 6 tháng + Phân bổ (cột ngang) */}
+      <CollapsibleCardGroup defaultOpen>
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <CollapsibleCard
             title="NAV & Original Capital"
             description="6 tháng gần nhất · chỉ các mốc có thay đổi (nạp/rút hoặc giao dịch)"
             defaultOpen
           >
             <NavCapitalChart ledger={ledger} usdVnd={usd} />
+          </CollapsibleCard>
+
+          <CollapsibleCard
+            title="Phân bổ danh mục"
+            description="DCDS → ETF → Stock → Crypto → Bank · hiển thị % và giá trị"
+            defaultOpen
+          >
+            <AllocChart data={alloc} usdVnd={usd} />
           </CollapsibleCard>
         </div>
       </CollapsibleCardGroup>
@@ -238,7 +225,7 @@ export function DashboardPage() {
             {recent.map((t) => {
               const asset = ledger.assets.find((a) => a.id === t.assetId);
               return (
-                <li key={t.id} className="flex items-start gap-2">
+                <li key={t.id} className="flex items-start gap-2 border-b border-border/50 pb-2 last:border-0">
                   <span className="min-w-0 flex-1 break-words pr-1 leading-5">
                     {formatViDate(t.txDate)} · {t.txType} {asset?.symbol ?? ""} {t.tradeTplus ? <Badge tone="navy">T+</Badge> : null}
                   </span>
