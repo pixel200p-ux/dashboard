@@ -4,7 +4,7 @@ import type { HoldingView } from "@/engine/types";
 import { displayMoney, displayPrice } from "@/lib/display";
 import { formatPct, formatQty, formatUsd, signedClass } from "@/engine/money";
 import { useUiStore } from "@/lib/ui-store";
-import { Pencil } from "lucide-react";
+import { ChevronDown, Pencil } from "lucide-react";
 import { setAssetPrice } from "@/lib/api/portfolio";
 import { usePortfolioMutation } from "@/lib/use-portfolio";
 import { parseBrokerPrice, parseDecimal } from "@/engine/money";
@@ -73,33 +73,25 @@ export const HoldingsTable = memo(function HoldingsTable({
     <div className="space-y-8">
       {groups.map((group) => {
         const isCollapsed = collapsed[group.key] ?? false;
-        const panelTone =
-          "border-[#789ACA] bg-[#789ACA]/12 dark:border-[#2b3d5b] dark:bg-[#2b3d5b]/70";
-
         return (
-          <div
-            key={group.key}
-            className={cn(
-              `space-y-3 rounded-xl border p-3 shadow-sm ${panelTone}`,
-              "sm:p-3.5",
-            )}
-          >
-            <div
-              className="flex cursor-pointer items-center justify-between gap-2 text-base font-bold uppercase tracking-[0.16em] text-[#0F172A] dark:text-white"
-              onDoubleClick={() =>
-                setCollapsed((prev) => ({ ...prev, [group.key]: !isCollapsed }))
-              }
+          <div key={group.key} className="space-y-1">
+            <button
+              type="button"
+              aria-expanded={!isCollapsed}
+              className="flex w-full items-center gap-2 border-b border-border py-1.5 text-left"
+              onClick={() => setCollapsed((prev) => ({ ...prev, [group.key]: !isCollapsed }))}
             >
-              <span>{group.label}</span>
-              <span className="text-[10px] font-medium tracking-[0.14em] text-muted-foreground">
+              <span className="text-base font-semibold">{group.label}</span>
+              <span className="text-xs text-muted-foreground">
                 {group.rows.length + (group.key === "all" && onEditUsdt ? 1 : 0)} mã
               </span>
-            </div>
+              <ChevronDown className={cn("ml-auto h-4 w-4 text-muted-foreground transition-transform", !isCollapsed && "rotate-180")} />
+            </button>
 
             {!isCollapsed && (
               <div className="table-scroll">
-                <table className="w-full text-left text-[12px]">
-                  <thead className="text-[11px] uppercase text-muted-foreground">
+                <table className="stack-table w-full text-left text-[13px]">
+                  <thead className="text-xs text-muted-foreground">
                     <tr className="border-b border-border">
                       <th className="px-2 py-2 font-medium">Mã</th>
                       <th className="px-2 py-2 font-medium text-right">SL</th>
@@ -119,21 +111,21 @@ export const HoldingsTable = memo(function HoldingsTable({
                       <tr className="border-b border-border/70">
                         <td className="px-2 py-1.5">
                           <button
-                            className="text-[12px] font-semibold hover:underline"
+                            className="text-[13px] font-semibold hover:underline"
                             onClick={onEditUsdt}
                             aria-label="Sửa số dư USDT"
                           >
                             USDT
                           </button>
                         </td>
-                        <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[12px]">-</td>
-                        <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[12px]">-</td>
-                        <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[12px]">-</td>
-                        <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[12px]">
+                        <td data-label="SL" className="px-2 py-1.5 text-right font-mono tabular-nums text-[13px]">-</td>
+                        <td data-label="Giá vốn" className="px-2 py-1.5 text-right font-mono tabular-nums text-[13px]">-</td>
+                        <td data-label="Giá TT" className="px-2 py-1.5 text-right font-mono tabular-nums text-[13px]">-</td>
+                        <td data-label="NAV" className="px-2 py-1.5 text-right font-mono tabular-nums text-[13px]">
                           {formatUsd(usdtBalance)}
                         </td>
-                        <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[12px]">-</td>
-                        <td className="px-2 py-1.5">-</td>
+                        <td data-label="P&L" className="px-2 py-1.5 text-right font-mono tabular-nums text-[13px]">-</td>
+                        <td data-actions="" className="px-2 py-1.5"></td>
                       </tr>
                     )}
                     {group.rows.map((h) => {
@@ -152,7 +144,7 @@ export const HoldingsTable = memo(function HoldingsTable({
                         >
                           <td className="px-2 py-1.5">
                             <button
-                              className="text-[12px] font-semibold hover:underline"
+                              className="text-[13px] font-semibold hover:underline"
                               onClick={() =>
                                 openTx({
                                   accountId: h.accountId,
@@ -177,7 +169,7 @@ export const HoldingsTable = memo(function HoldingsTable({
                               </Badge>
                             )}
                           </td>
-                          <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[12px]">
+                          <td data-label="SL" className="px-2 py-1.5 text-right font-mono tabular-nums text-[13px]">
                             {formatQty(h.quantity, h.assetType)}
                             {h.openTplusQty > 0 && (
                               <div className="text-[10px] text-muted-foreground">
@@ -186,7 +178,7 @@ export const HoldingsTable = memo(function HoldingsTable({
                               </div>
                             )}
                           </td>
-                          <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[12px]">
+                          <td data-label="Giá vốn" className="px-2 py-1.5 text-right font-mono tabular-nums text-[13px]">
                             {displayPrice(
                               h.adjustedAvgCost,
                               h.assetType,
@@ -207,7 +199,7 @@ export const HoldingsTable = memo(function HoldingsTable({
                                 </div>
                               )}
                           </td>
-                          <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[12px]">
+                          <td data-label="Giá TT" className="px-2 py-1.5 text-right font-mono tabular-nums text-[13px]">
                             {editId === h.assetId ? (
                               <form
                                 className="flex justify-end gap-1"
@@ -255,11 +247,11 @@ export const HoldingsTable = memo(function HoldingsTable({
                               </button>
                             )}
                           </td>
-                          <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[12px]">
+                          <td data-label="NAV" className="px-2 py-1.5 text-right font-mono tabular-nums text-[13px]">
                             {displayMoney(h.marketValue, currency, usdVnd)}
                           </td>
-                          <td
-                            className={`px-2 py-1.5 text-right font-mono tabular-nums text-[12px] ${signedClass(pnl)}`}
+                          <td data-label="P&L"
+                            className={`px-2 py-1.5 text-right font-mono tabular-nums text-[13px] ${signedClass(pnl)}`}
                           >
                             {h.assetType === "CRYPTO"
                               ? formatUsd(pnl)
@@ -268,7 +260,7 @@ export const HoldingsTable = memo(function HoldingsTable({
                               {formatPct(pnlBasis ? (pnl / pnlBasis) * 100 : 0)}
                             </div>
                           </td>
-                          <td className="px-2 py-1.5">
+                          <td data-actions="" className="px-2 py-1.5">
                             <div className="flex justify-end gap-1">
                               <Button
                                 size="sm"

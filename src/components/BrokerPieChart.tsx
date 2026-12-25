@@ -53,9 +53,9 @@ export const BrokerPieChart = memo(function BrokerPieChart({
         </div>
       </div>
 
-            <ul className="w-fit min-w-0 space-y-3">
+            <ul className="w-full min-w-0 max-w-xs space-y-3">
         {data.map((r) => (
-          <li key={r.key} className="flex items-center gap-30">
+          <li key={r.key} className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-2 text-sm font-medium">
               <span
                 className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -63,7 +63,7 @@ export const BrokerPieChart = memo(function BrokerPieChart({
               />
               {r.label}
             </span>
-            <span className="text-right">
+            <span className="whitespace-nowrap text-right">
               <span className="block font-mono text-xs tabular-nums text-foreground">
                 {displayMoney(r.value, currency, usdVnd)}
               </span>

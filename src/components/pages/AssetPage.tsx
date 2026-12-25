@@ -12,7 +12,7 @@ import { useUiStore } from "@/lib/ui-store";
 import type { AssetType, Transaction } from "@/engine/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SmartDeleteTransactionDialog } from "@/components/SmartDeleteTransactionDialog";
-import { NavOriginalCard, PnlCard, TplusLoweredCard } from "@/components/NavOriginalCards";
+import { BucketSummary } from "@/components/BucketSummary";
 import { FilterMenu } from "@/components/FilterMenu";
 import { Input } from "@/components/ui/input";
 import { updateCryptoUsdtBalance } from "@/lib/api/portfolio";
@@ -282,15 +282,6 @@ export function AssetPage({ assetType }: { assetType: AssetType }) {
     }
   }
 
-  const kpiGrid =
-    assetType === "STOCK" && stockFilter === "ALL"
-      ? "grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4 md:items-stretch"
-      : tplusSlice.length > 0
-        ? "grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-stretch"
-        : "grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:items-stretch";
-
-
-
   const txs = ledger.transactions.filter((t) => {
     const a = ledger.assets.find((x) => x.id === t.assetId);
     if (!a || a.assetType !== assetType) return false;
@@ -309,7 +300,7 @@ export function AssetPage({ assetType }: { assetType: AssetType }) {
       />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-4xl font-semibold">{meta.title}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{meta.title}</h1>
           <p className="text-sm text-muted-foreground">{meta.sub}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -341,35 +332,22 @@ export function AssetPage({ assetType }: { assetType: AssetType }) {
         </Button>
         </div>
       </div>
-      <div className={kpiGrid}>
-        <NavOriginalCard
-          title={`NAV / Original ${sliceName}`}
-          originalLabel={`Original ${sliceName}`}
-          nav={sliceNav}
-          original={sliceOriginal}
-          usdVnd={usd}
-          originalUsd={sliceOriginalUsd}
-        />
-        <PnlCard
-          pnl={sliceNav - sliceOriginal}
-          original={sliceOriginal}
-          subtitle={`NAV − Original ${sliceName}`}
-          usdVnd={usd}
-          pnlUsd={sliceOriginalUsd != null ? sliceNav / usd - sliceOriginalUsd : undefined}
-          originalUsd={sliceOriginalUsd}
-        />
-        {tplusSlice.map((c) => (
-          <TplusLoweredCard key={c.key} title={c.title} amount={c.amount} hint={c.hint} usdVnd={usd} />
-        ))}
-      </div>
+      <BucketSummary
+        name={sliceName}
+        nav={sliceNav}
+        original={sliceOriginal}
+        originalUsd={sliceOriginalUsd}
+        usdVnd={usd}
+        tplus={tplusSlice}
+      />
             {assetType === "STOCK" && stockFilter === "ALL" && (
-                <div className="flex flex-wrap items-start gap-4">
-          <Card className="w-full sm:w-[32rem]">
+                <div className="grid gap-4 md:grid-cols-2">
+          <Card>
             <CardTitle>Original VPS / SSI</CardTitle>
             <CardDesc className="mb-3">Vốn gốc theo tài khoản · % trên tổng Original Stock</CardDesc>
             <BrokerPieChart data={originalCompare} usdVnd={usd} centerLabel="Original" />
           </Card>
-          <Card className="w-full sm:w-[32rem]">
+          <Card>
             <CardTitle>NAV VPS / SSI</CardTitle>
             <CardDesc className="mb-3">Giá trị hiện tại theo tài khoản · % trên tổng NAV Stock</CardDesc>
             <BrokerPieChart data={navCompare} usdVnd={usd} centerLabel="NAV" />
@@ -443,8 +421,8 @@ export function AssetPage({ assetType }: { assetType: AssetType }) {
             defaultOpen
           >
             <div className="table-scroll">
-              <table className="w-full text-left text-xs">
-                <thead className="text-[10px] uppercase text-muted-foreground">
+              <table className="stack-table w-full text-left text-sm">
+                <thead className="text-xs text-muted-foreground">
                   <tr className="border-b border-border">
                     <th className="px-2 py-2 font-medium">Ngày</th>
                     <th className="px-2 py-2 font-medium text-right">SL</th>
@@ -463,14 +441,14 @@ export function AssetPage({ assetType }: { assetType: AssetType }) {
                     const pct = costBasis > 0 ? (pnl / costBasis) * 100 : 0;
                     return (
                       <tr key={b.id} className="border-b border-border/70 hover:bg-muted/50">
-                        <td className="px-2 py-2 font-medium">{formatViDate(b.txDate)}</td>
-                        <td className="px-2 py-2 text-right font-mono tabular-nums">{formatQty(b.remaining, assetType)}</td>
-                        <td className="px-2 py-2 text-right font-mono tabular-nums">{displayPrice(price, assetType, currency, usd)}</td>
-                        <td className={`px-2 py-2 text-right font-mono tabular-nums ${signedClass(pnl)}`}>
+                        <td data-label="Ngày" className="px-2 py-2 font-medium">{formatViDate(b.txDate)}</td>
+                        <td data-label="SL" className="px-2 py-2 text-right font-mono tabular-nums">{formatQty(b.remaining, assetType)}</td>
+                        <td data-label="Giá mua" className="px-2 py-2 text-right font-mono tabular-nums">{displayPrice(price, assetType, currency, usd)}</td>
+                        <td data-label="Lãi/lỗ" className={`px-2 py-2 text-right font-mono tabular-nums ${signedClass(pnl)}`}>
                           {formatPct(pct)}
                         </td>
-                        <td className="px-2 py-2 text-right font-mono tabular-nums">{displayMoney(navVal, currency, usd)}</td>
-                        <td className={`px-2 py-2 text-right font-mono tabular-nums ${signedClass(pnl)}`}>
+                        <td data-label="NAV" className="px-2 py-2 text-right font-mono tabular-nums">{displayMoney(navVal, currency, usd)}</td>
+                        <td data-label="P&L" className={`px-2 py-2 text-right font-mono tabular-nums ${signedClass(pnl)}`}>
                           {displayMoney(pnl, currency, usd)}
                         </td>
                       </tr>
@@ -537,53 +515,29 @@ export function AssetPage({ assetType }: { assetType: AssetType }) {
             <div className="space-y-5">
               {groups.map((group) => (
                 <div key={group.key} className="space-y-2">
-                  <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#0F172A] dark:text-white">{group.label}</div>
-                  <div className="hidden sm:block">
-                    <table className="w-full table-fixed text-left text-xs">
-                      <thead className="text-[10px] uppercase text-muted-foreground">
-                        <tr className="border-b border-border">
-                          <th className="px-2 py-2 font-medium">Mã</th>
-                          <th className="px-2 py-2 text-right font-medium">Tiền mặt</th>
-                          <th className="px-2 py-2 text-right font-medium">CP thưởng</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {group.rows.map((h) => (
-                          <tr key={`${group.key}-${h.assetId}`} className="border-b border-border/70">
-                            <td className="px-2 py-2 font-medium">{h.symbol}</td>
-                            <td className="px-2 py-2 text-right font-mono tabular-nums">
-                              {h.cashDividend > 0 ? displayMoney(h.cashDividend, currency, usd) : "—"}
-                            </td>
-                            <td className="px-2 py-2 text-right font-mono tabular-nums">
-                              {h.stockDividendQty > 0 ? formatQty(h.stockDividendQty, "STOCK") : "—"}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  <div className="space-y-2 sm:hidden">
-                    {group.rows.map((h) => (
-                      <div
-                        key={`${group.key}-${h.assetId}`}
-                        className="grid grid-cols-[minmax(0,0.55fr)_minmax(0,1fr)_minmax(0,0.85fr)] items-center gap-1.5 border-b border-border/70 py-2 text-[11px] last:border-0"
-                      >
-                        <span className="min-w-0 truncate font-semibold">{h.symbol}</span>
-                        <span className="min-w-0 text-right">
-                          <span className="block text-[9px] text-muted-foreground">Tiền mặt</span>
-                          <span className="break-words font-mono tabular-nums">
+                  <div className="text-sm font-semibold">{group.label}</div>
+                  <table className="w-full table-fixed text-left text-sm">
+                    <thead className="text-xs text-muted-foreground">
+                      <tr className="border-b border-border">
+                        <th className="px-2 py-2 font-medium">Mã</th>
+                        <th className="px-2 py-2 text-right font-medium">Tiền mặt</th>
+                        <th className="px-2 py-2 text-right font-medium">CP thưởng</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {group.rows.map((h) => (
+                        <tr key={`${group.key}-${h.assetId}`} className="border-b border-border/70">
+                          <td className="px-2 py-2 font-medium">{h.symbol}</td>
+                          <td className="break-words px-2 py-2 text-right font-mono tabular-nums">
                             {h.cashDividend > 0 ? displayMoney(h.cashDividend, currency, usd) : "—"}
-                          </span>
-                        </span>
-                        <span className="min-w-0 text-right">
-                          <span className="block text-[9px] text-muted-foreground">CP thưởng</span>
-                          <span className="break-words font-mono tabular-nums">
+                          </td>
+                          <td className="px-2 py-2 text-right font-mono tabular-nums">
                             {h.stockDividendQty > 0 ? formatQty(h.stockDividendQty, "STOCK") : "—"}
-                          </span>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               ))}
             </div>

@@ -320,6 +320,56 @@ html.dark {
   min-width: 640px;
 }
 
+/* Điện thoại: mỗi dòng bảng thành một khối 3 cột, không phải kéo ngang. */
+@media (max-width: 639px) {
+  .table-scroll table.stack-table {
+    display: block;
+    min-width: 0;
+  }
+  .stack-table thead {
+    display: none;
+  }
+  .stack-table tbody {
+    display: block;
+  }
+  .stack-table tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 0.25rem;
+    padding: 0.5rem 0;
+  }
+  .stack-table td {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: 0.2rem 0;
+    text-align: left;
+  }
+  .stack-table td[colspan] {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+  .stack-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    color: var(--app-fg-muted);
+  }
+  .stack-table td[data-actions] {
+    grid-column: 1 / -1;
+  }
+  .stack-table td[data-actions]:not(:has(*)) {
+    display: none;
+  }
+  .table-scroll table.stack-table td {
+    font-size: 0.75rem;
+  }
+  .stack-table td[data-label="Giá TT"] button {
+    gap: 0.125rem;
+    white-space: nowrap;
+  }
+}
+
 /* ===== Login screen ===== */
 .login-stage {
   --login-navy: #0a2540;

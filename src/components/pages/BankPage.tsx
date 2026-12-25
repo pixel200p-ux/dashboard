@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle, CollapsibleCard } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { addTermMonths, formatViDate, todayYmd } from "@/engine/dates";
+import { addTermMonths, formatViDate, remainingDays, todayYmd } from "@/engine/dates";
 import { interestForPeriod, periodRate } from "@/engine/bank";
 import { displayMoney } from "@/lib/display";
 import type { BankDeposit, BankRateUpdate } from "@/engine/types";
@@ -12,7 +12,7 @@ import { useUiStore } from "@/lib/ui-store";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
-import { NavOriginalCard, PnlCard } from "@/components/NavOriginalCards";
+import { BucketSummary } from "@/components/BucketSummary";
 import { FilterMenu } from "@/components/FilterMenu";
 import { askEditPin } from "@/lib/edit-pin";
 
@@ -96,58 +96,58 @@ export function BankPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-4xl font-semibold">Bank</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Bank</h1>
           <p className="text-sm text-muted-foreground">Nhiều sổ, nhiều ngân hàng. Gần đáo hạn lên trên.</p>
         </div>
         <Button onClick={() => openBank()}>Mở sổ</Button>
       </div>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:items-stretch">
-        <NavOriginalCard
-          title="NAV / Original Bank"
-          originalLabel="Original Bank"
-          nav={data.state.navByBucket.BANK}
-          original={data.state.originalByBucket.BANK}
-          usdVnd={usd}
-        />
-        <PnlCard
-          pnl={data.state.navByBucket.BANK - data.state.originalByBucket.BANK}
-          original={data.state.originalByBucket.BANK}
-          subtitle="NAV − Original Bank"
-          usdVnd={usd}
-        />
-      </div>
+      <BucketSummary
+        name="Bank"
+        nav={data.state.navByBucket.BANK}
+        original={data.state.originalByBucket.BANK}
+        usdVnd={usd}
+      />
       <div className="grid gap-3 sm:grid-cols-2">
         {data.state.banks.map((b) => (
           <Card key={b.id} className="space-y-3">
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <CardTitle>{b.bankName}</CardTitle>
-                <p className="text-xs text-muted-foreground">
-                  {formatViDate(b.currentPeriodStart)} → {formatViDate(b.maturityDate)} · {b.termMonths} tháng
-                </p>
-              </div>
-              <Badge tone={b.remainingDays <= 5 ? "warn" : "navy"}>{b.remainingDays} ngày</Badge>
+              <CardTitle className="min-w-0 break-words">{b.bankName}</CardTitle>
+              <Badge tone={b.remainingDays <= 5 ? "warn" : "navy"}>Còn {b.remainingDays} ngày</Badge>
             </div>
-            <dl className="grid grid-cols-2 gap-2 text-sm">
+            <div>
+              <p className="font-mono text-2xl font-semibold tabular-nums">{displayMoney(b.currentPrincipal, currency, usd)}</p>
+              <p className="text-xs text-muted-foreground">Gốc hiện tại</p>
+            </div>
+            <div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className={`h-full rounded-full ${b.remainingDays <= 5 ? "bg-warn" : "bg-navy/60"}`}
+                  style={{
+                    width: `${Math.min(100, Math.max(0, (1 - b.remainingDays / Math.max(1, remainingDays(b.currentPeriodStart, b.maturityDate))) * 100))}%`,
+                  }}
+                />
+              </div>
+              <div className="mt-1 flex justify-between gap-2 text-xs tabular-nums text-muted-foreground">
+                <span>{formatViDate(b.currentPeriodStart)}</span>
+                <span>{b.termMonths} tháng</span>
+                <span>{formatViDate(b.maturityDate)}</span>
+              </div>
+            </div>
+            <dl className="grid grid-cols-3 gap-2 border-t border-border pt-3 text-sm">
               <div>
-                <dt className="text-xs text-muted-foreground">Gốc hiện tại</dt>
-                <dd className="font-mono">{displayMoney(b.currentPrincipal, currency, usd)}</dd>
+                <dt className="text-xs text-muted-foreground">Lãi suất</dt>
+                <dd className="font-mono tabular-nums">{b.currentRate}%</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Lãi dồn</dt>
-                <dd className="font-mono">{displayMoney(b.accumulatedInterest, currency, usd)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">Lãi suất</dt>
-                <dd>{b.currentRate}% {b.rateUnconfirmed && <span className="text-warn">· chưa nhập kỳ này</span>}</dd>
+                <dd className="break-words font-mono tabular-nums">{displayMoney(b.accumulatedInterest, currency, usd)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Tái tục</dt>
-                <dd>
-                  {b.autoRollover ? "Có" : "Không"} · {b.renewalCount} lần
-                </dd>
+                <dd>{b.autoRollover ? "Có" : "Không"} · {b.renewalCount} lần</dd>
               </div>
             </dl>
+            {b.rateUnconfirmed && <p className="text-xs text-warn">Chưa nhập lãi suất kỳ này</p>}
             {(b.remainingDays <= 5 || b.rateUnconfirmed) && (
               <form
                 className="flex gap-2"
@@ -236,8 +236,8 @@ export function BankPage() {
         }
       >
         <div className="table-scroll">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-muted-foreground">
+          <table className="stack-table w-full text-left text-sm">
+            <thead className="text-xs text-muted-foreground">
               <tr className="border-b border-border">
                 <th className="px-2 py-2">Ngân hàng</th>
                 <th className="px-2 py-2">Loại</th>
@@ -251,17 +251,17 @@ export function BankPage() {
             <tbody>
               {histRows.map((r) => (
                 <tr key={r.id} className="border-b border-border/70">
-                  <td className="px-2 py-2">{r.bankName}</td>
-                  <td className="px-2 py-2">
+                  <td data-label="Ngân hàng" className="px-2 py-2">{r.bankName}</td>
+                  <td data-label="Loại" className="px-2 py-2">
                     <Badge tone={r.kind === "REDEEM" ? "navy" : "muted"}>
                       {r.kind === "REDEEM" ? "Tất toán" : "Tái tục"}
                     </Badge>
                   </td>
-                  <td className="px-2 py-2">{formatViDate(r.date)}</td>
-                  <td className="px-2 py-2 text-right font-mono">{r.rate}%</td>
-                  <td className="px-2 py-2 text-right font-mono">{displayMoney(r.principal, currency, usd)}</td>
-                  <td className="px-2 py-2 text-right font-mono">{displayMoney(r.interest, currency, usd)}</td>
-                  <td className="px-2 py-2 text-right font-mono">
+                  <td data-label="Ngày" className="px-2 py-2">{formatViDate(r.date)}</td>
+                  <td data-label="Lãi suất" className="px-2 py-2 text-right font-mono">{r.rate}%</td>
+                  <td data-label="Gốc" className="px-2 py-2 text-right font-mono">{displayMoney(r.principal, currency, usd)}</td>
+                  <td data-label="Lãi" className="px-2 py-2 text-right font-mono">{displayMoney(r.interest, currency, usd)}</td>
+                  <td data-label="Gốc sau" className="px-2 py-2 text-right font-mono">
                     {r.principalAfter != null ? displayMoney(r.principalAfter, currency, usd) : "—"}
                   </td>
                 </tr>
