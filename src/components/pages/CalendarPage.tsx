@@ -6,7 +6,6 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
-  alertMessage,
   nextOccurrence,
   occursOn,
   prevOccurrence,
@@ -23,12 +22,13 @@ import { useCalendar, useCalendarMutation } from "@/lib/use-calendar";
 import { useTodayYmd } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
 import { addDays, addMonths, format, getDay, startOfMonth, subMonths } from "date-fns";
-import { CalendarDays, ChevronLeft, ChevronRight, History, Pencil, Trash2 } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, History, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { askEditPin } from "@/lib/edit-pin";
 import { CalendarHistoryDialog } from "@/components/pages/CalendarHistoryDialog";
 
 const WEEK = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+const WEEKDAY = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 
 type Draft = {
   id?: string;
@@ -160,16 +160,6 @@ export function CalendarPage() {
       );
   }, [events, today]);
 
-  const upcomingGroups = useMemo(() => {
-    const map = new Map<string, { date: string; items: { ev: CalendarEvent; occur: string; days: number }[] }>();
-    for (const item of upcoming) {
-      const current = map.get(item.occur) ?? { date: item.occur, items: [] };
-      current.items.push(item);
-      map.set(item.occur, current);
-    }
-    return Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date));
-  }, [upcoming]);
-
   const past = useMemo(() => {
     return events
       .map((ev) => {
@@ -180,16 +170,6 @@ export function CalendarPage() {
       .sort((a, b) => b.occur.localeCompare(a.occur))
       .slice(0, 10);
   }, [events, today]);
-
-  const pastGroups = useMemo(() => {
-    const map = new Map<string, { date: string; items: { ev: CalendarEvent; occur: string }[] }>();
-    for (const item of past) {
-      const current = map.get(item.occur) ?? { date: item.occur, items: [] };
-      current.items.push(item);
-      map.set(item.occur, current);
-    }
-    return Array.from(map.values()).sort((a, b) => b.date.localeCompare(a.date));
-  }, [past]);
 
   const historyYears = useMemo(() => {
     const rows: { ev: CalendarEvent; occur: string }[] = [];
@@ -217,8 +197,6 @@ export function CalendarPage() {
     }
     return groups;
   }, [events, today]);
-
-  const sideCardRows = "minmax(0, auto) minmax(0, 1fr)";
 
   function openNew(date = selected) {
     setDraft({ title: "", eventDate: date, yearly: false, notes: "" });
@@ -277,123 +255,67 @@ export function CalendarPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col gap-5 overflow-hidden">
-      {/* ── Header ─────────────────────────────────────── */}
-      <div className="relative shrink-0 overflow-hidden rounded-2xl border border-border bg-card px-4 py-5 shadow-(--shadow-card) dark:border-[#334155] sm:px-6">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-[#0F172A]/5 blur-3xl dark:bg-[#0F172A]/40" />
-        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-[#0F172A]/5 blur-3xl dark:bg-[#0F172A]/30" />
-
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <div className="mb-2 flex items-center gap-2">
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#0F172A] text-white shadow-md shadow-[#0F172A]/10 dark:bg-[#0F172A] dark:shadow-none">
-                <CalendarDays className="h-4 w-4" />
-              </div>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F172A] dark:text-[#94A3B8]">
-                Personal Calendar
-              </span>
-            </div>
-
-            <h1 className="text-3xl font-semibold tracking-tight text-[#0F172A] sm:text-4xl dark:text-white">
-              Calendar
-            </h1>
-          </div>
-
-          <div className="flex w-full shrink-0 flex-col gap-2 sm:w-40">
-            {jumpOpen ? (
-              <Input
-                autoFocus
-                className="h-8 w-full rounded-xl border-[#E2E8F0] bg-white text-[#0F172A] shadow-sm focus-visible:border-[#0F172A] focus-visible:ring-1 focus-visible:ring-[#0F172A]/20 dark:border-[#334155] dark:bg-[#0F172A] dark:text-white sm:w-40"
-                placeholder="dd/mm/yyyy"
-                value={jumpText}
-                onChange={(e) => setJumpText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") applyJump();
-                  if (e.key === "Escape") {
-                    setJumpOpen(false);
-                    setJumpText("");
-                  }
-                }}
-                onBlur={applyJump}
-              />
-            ) : (
-              <Button
-                type="button"
-                variant="outline"
-                className="h-7 gap-1.5 rounded-xl border-[#0F172A] bg-[#0F172A] px-2.5 text-xs text-white shadow-sm transition-all hover:border-[#354969] hover:bg-[#354969] dark:border-[#334155] dark:bg-[#354969] dark:text-white dark:hover:border-[#94A3B8] dark:hover:bg-[#0F172A] dark:hover:text-white"
-                onClick={() => setJumpOpen(true)}
-              >
-                <CalendarDays className="h-3.5 w-3.5" />
-                Đến ngày
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              className="h-7 w-full gap-1.5 rounded-xl border-[#0F172A] bg-[#0F172A] px-2.5 text-xs text-white shadow-sm transition-all hover:border-[#354969] hover:bg-[#354969] dark:border-[#334155] dark:bg-[#354969] dark:text-white dark:hover:border-[#94A3B8] dark:hover:bg-[#0F172A] dark:hover:text-white"
-              onClick={() => setHistoryOpen(true)}
-            >
-              <History className="h-3.5 w-3.5" />
-              Lịch sử sự kiện
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Main ───────────────────────────────────────── */}
-      <div className="grid h-full min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:overflow-hidden">
-        {/* Calendar */}
-        <Card className="min-h-0 overflow-hidden border border-border bg-card p-3 text-[#0F172A] shadow-(--shadow-card) dark:border-[#334155] sm:p-4">
-          {/* Month navigation */}
-          <div className="mb-4 flex items-center gap-2">
-            <button
-              type="button"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#94A3B8] bg-[#CDD5DF] text-[#0F172A] transition-all hover:border-[#0F172A]/30 hover:bg-[#B8C4D0] active:scale-95 dark:border-[#334155] dark:bg-[#354969] dark:text-[#94A3B8] dark:hover:border-[#94A3B8] dark:hover:bg-[#0F172A] dark:hover:text-white"
-              onClick={() => setCursor((d) => startOfMonth(subMonths(d, 1)))}
-              aria-label="Tháng trước"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-
-            <p
-              className="flex min-h-10 min-w-0 flex-1 cursor-default items-center justify-center rounded-xl border border-[#94A3B8] bg-[#CDD5DF] px-3 text-sm font-semibold tabular-nums text-[#0F172A] shadow-sm dark:border-[#334155] dark:bg-[#354969] dark:text-white"
+      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+        <Card className="flex min-h-0 flex-col p-3 sm:p-4">
+          <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2">
+            <h1
+              className="mr-auto cursor-default text-2xl font-semibold tracking-tight tabular-nums"
               title="Nhấp đúp để về hôm nay"
               onDoubleClick={() => goToDate(today)}
             >
-              <span className="text-[#64748B] dark:text-[#94A3B8]">Tháng&nbsp;</span>
-              <span className="text-[#0F172A] dark:text-white">{monthLabel}</span>
-            </p>
-
-            <button
-              type="button"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#94A3B8] bg-[#CDD5DF] text-[#0F172A] transition-all hover:border-[#0F172A]/30 hover:bg-[#B8C4D0] active:scale-95 dark:border-[#334155] dark:bg-[#354969] dark:text-[#94A3B8] dark:hover:border-[#94A3B8] dark:hover:bg-[#0F172A] dark:hover:text-white"
-              onClick={() => setCursor((d) => startOfMonth(addMonths(d, 1)))}
-              aria-label="Tháng sau"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
+              Tháng {monthLabel}
+            </h1>
+            <div className="flex items-center gap-1">
+              <Button type="button" variant="outline" size="icon" aria-label="Tháng trước"
+                onClick={() => setCursor((d) => startOfMonth(subMonths(d, 1)))}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button type="button" variant="outline" onClick={() => goToDate(today)}>Hôm nay</Button>
+              <Button type="button" variant="outline" size="icon" aria-label="Tháng sau"
+                onClick={() => setCursor((d) => startOfMonth(addMonths(d, 1)))}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="flex w-full gap-1 sm:w-auto">
+              {jumpOpen ? (
+                <Input
+                  autoFocus
+                  aria-label="Đến ngày"
+                  className="w-36"
+                  placeholder="dd/mm/yyyy"
+                  value={jumpText}
+                  onChange={(e) => setJumpText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") applyJump();
+                    if (e.key === "Escape") {
+                      setJumpOpen(false);
+                      setJumpText("");
+                    }
+                  }}
+                  onBlur={applyJump}
+                />
+              ) : (
+                <Button type="button" variant="outline" className="flex-1 gap-1.5 sm:flex-none" onClick={() => setJumpOpen(true)}>
+                  <CalendarDays className="h-4 w-4" />
+                  Đến ngày
+                </Button>
+              )}
+              <Button type="button" variant="outline" className="flex-1 gap-1.5 sm:flex-none" onClick={() => setHistoryOpen(true)}>
+                <History className="h-4 w-4" />
+                Lịch sử
+              </Button>
+            </div>
           </div>
 
-          {/* Weekday */}
-          <div className="grid grid-cols-7 gap-1.5 px-0.5 text-center">
+          <div className="grid shrink-0 grid-cols-7 border-b border-border pb-1.5 text-center text-xs font-semibold text-muted-foreground">
             {WEEK.map((d, index) => (
-              <div
-                key={d}
-                className={cn(
-                  "flex items-center justify-center rounded-xl py-2 text-base font-bold uppercase tracking-[0.12em]",
-                  index === 6
-                    ? "bg-[#CADCFC] text-[#0F172A] dark:bg-transparent dark:text-[#94A3B8]"
-                    : "bg-[#0F172A] text-white dark:bg-transparent dark:text-[#94A3B8]",
-                )}
-              >
-                {d}
-              </div>
+              <div key={d} className={cn(index === 6 && "text-loss")}>{d}</div>
             ))}
           </div>
 
-          {/* Cells */}
           <div
-            className="mt-3 grid min-h-0 flex-1 grid-cols-7 gap-x-1.5 gap-y-1"
-            style={{ gridTemplateRows: "repeat(6, minmax(0, 1.2fr))" }}
+            className="grid min-h-0 flex-1 grid-cols-7"
+            style={{ gridTemplateRows: "repeat(6, minmax(3rem, 1fr))" }}
           >
             {cells.map((iso) => {
               const inMonth = iso.slice(0, 7) === cursorYm;
@@ -406,98 +328,85 @@ export function CalendarPage() {
                 <button
                   key={iso}
                   type="button"
+                  aria-pressed={isSel}
+                  aria-label={[formatViDate(iso), ...marks.map((ev) => ev.title)].join(", ")}
                   onClick={() => setSelected(iso)}
                   onDoubleClick={() => openNew(iso)}
                   className={cn(
-                    "group relative flex h-full min-h-0 flex-col items-center rounded-xl border px-1 py-1 text-sm transition-all duration-150",
-                    inMonth
-                      ? "border-transparent bg-card text-[#0F172A] dark:border-transparent dark:bg-card dark:text-white"
-                      : "border-transparent bg-transparent text-[#94A3B8] dark:border-transparent dark:text-[#64748B]",
-                    // Selected
-                    isSel &&
-                      "border-[#0F172A] bg-[#0F172A] text-white shadow-sm ring-1 ring-[#0F172A] dark:border-white dark:bg-[#334155] dark:text-white dark:ring-white",
-                    // Today
-                    !isSel &&
-                      isToday &&
-                      "border-[#CADCFC] bg-[#CADCFC] dark:border-[#94A3B8] dark:bg-[#354969]",
-                    // Hover
-                    !isSel &&
-                      !isToday &&
-                      inMonth &&
-                      "hover:border-[#94A3B8] hover:bg-[#CDD5DF] dark:hover:border-[#94A3B8] dark:hover:bg-[#354969]",
+                    "flex min-h-0 min-w-0 flex-col items-center gap-0.5 overflow-hidden border-b border-border/60 p-1 text-sm transition-colors hover:bg-muted md:items-stretch",
+                    !inMonth && "text-muted-foreground opacity-55",
+                    isSel && "rounded-lg bg-primary/10 ring-2 ring-inset ring-primary hover:bg-primary/10",
                   )}
                 >
-
                   <span
                     className={cn(
-                      "mt-0.5 font-medium tabular-nums",
-                      isToday && !isSel && "font-bold text-[#0F172A] dark:text-white",
-                      isSel && "font-semibold text-white dark:text-white",
+                      "grid h-6 w-6 shrink-0 place-items-center rounded-full font-medium tabular-nums md:self-start",
+                      isToday && "bg-primary font-bold text-primary-foreground",
                     )}
                   >
                     {Number(iso.slice(8))}
                   </span>
-
                   {marks.length > 0 && (
-                    <span className="mt-0.5 flex min-h-1.5 items-center gap-1">
-                      {marks.slice(0, 3).map((ev) => (
-                        <span
-                          key={ev.id}
-                          className={cn(
-                            "h-1.5 w-1.5 rounded-full",
-                            hot
-                              ? isSel
-                                ? "bg-white shadow-[0_0_0_2px] shadow-white/30 dark:bg-white"
-                                : "bg-[#0F172A] shadow-[0_0_0_2px] shadow-[#0F172A]/20 dark:bg-white dark:shadow-white/30"
-                              : isSel
-                                ? "bg-white/70 dark:bg-[#94A3B8]"
-                                : "bg-[#64748B] dark:bg-[#94A3B8]",
-                          )}
-                        />
-                      ))}
-                    </span>
+                    <>
+                      <span className="flex gap-1 md:hidden">
+                        {marks.slice(0, 3).map((ev) => (
+                          <span key={ev.id} className={cn("h-1.5 w-1.5 rounded-full", hot ? "bg-warn" : "bg-primary")} />
+                        ))}
+                      </span>
+                      <span className="hidden min-h-0 flex-col gap-0.5 text-left md:flex">
+                        {marks.slice(0, 2).map((ev) => (
+                          <span
+                            key={ev.id}
+                            className={cn(
+                              "truncate rounded px-1 text-[11px] leading-4 text-foreground",
+                              hot ? "bg-warn/25" : "bg-primary/10",
+                            )}
+                          >
+                            {ev.title}
+                          </span>
+                        ))}
+                        {marks.length > 2 && (
+                          <span className="px-1 text-[10px] leading-3 text-muted-foreground">+{marks.length - 2} mốc</span>
+                        )}
+                      </span>
+                    </>
                   )}
                 </button>
               );
             })}
           </div>
+        </Card>
 
-          {/* Selected day panel */}
-          <div className="mt-4 border-t border-[#E2E8F0] pt-4 dark:border-[#334155]">
+        <div className="flex min-h-0 min-w-0 flex-col gap-4 lg:overflow-y-auto">
+          <Card className="shrink-0">
+            <div className="flex items-center justify-between gap-3">
+              <CardTitle className="tabular-nums">
+                {WEEKDAY[getDay(toDate(selected))]}, {formatViDate(selected)}
+              </CardTitle>
+              <Button type="button" className="shrink-0 gap-1.5" onClick={() => openNew(selected)}>
+                <Plus className="h-4 w-4" />
+                Thêm mốc
+              </Button>
+            </div>
             {onSelected.length === 0 ? (
-              <button
-                type="button"
-                onClick={() => openNew(selected)}
-                className="mt-3 flex w-full items-center justify-center rounded-xl border border-dashed border-[#E2E8F0] bg-white px-3 py-3 text-xs text-[#64748B] transition hover:border-[#0F172A]/30 hover:bg-[#F8FAFC] hover:text-[#0F172A] dark:border-[#334155] dark:bg-transparent dark:text-[#94A3B8] dark:hover:border-[#94A3B8] dark:hover:bg-[#0F172A] dark:hover:text-white"
-              >
-                Nhấp đúp ô ngày để thêm mốc
-              </button>
+              <p className="mt-2 text-sm text-muted-foreground">Chưa có mốc trong ngày này.</p>
             ) : (
-              <ul className="mt-3 max-h-52 space-y-1.5 overflow-y-auto pr-1">
+              <ul className="mt-2 divide-y divide-border/70">
                 {onSelected.map((ev) => (
-                  <li
-                    key={ev.id}
-                    className="flex items-center gap-1.5 rounded-lg px-1 py-0.5 text-[#0F172A] transition dark:text-white"
-                  >
-                    <span className="min-w-0 flex-1 truncate text-xs font-medium text-[#0F172A] dark:text-white">
-                      {ev.title}
-                    </span>
+                  <li key={ev.id} className="flex items-start gap-2 py-2">
+                    <div className="min-w-0 flex-1 break-words">
+                      <p className="text-sm font-medium">{ev.title}</p>
+                      {ev.notes && <p className="text-xs text-muted-foreground">{ev.notes}</p>}
+                    </div>
                     {ev.source !== "CORPORATE_ACTION" && (
                       <div className="flex shrink-0 gap-1">
-                        <Button
-                          size="icon"
-                          variant="outline"
-                          className="h-6 w-6 min-h-6 rounded-md border-[#E2E8F0] bg-white p-0 text-[#0F172A] transition hover:border-[#0F172A]/30 hover:bg-[#F8FAFC] dark:border-[#334155] dark:bg-transparent dark:text-[#94A3B8] dark:hover:border-white dark:hover:bg-[#354969] dark:hover:text-white"
-                          title="Sửa"
-                          aria-label="Sửa"
-                          onClick={() => openEdit(ev)}
-                        >
-                          <Pencil className="h-3 w-3" />
+                        <Button size="icon" variant="ghost" className="h-9 w-9" title="Sửa" aria-label="Sửa" onClick={() => openEdit(ev)}>
+                          <Pencil className="h-4 w-4" />
                         </Button>
                         <Button
                           size="icon"
                           variant="ghost"
-                          className="h-6 w-6 min-h-6 rounded-md p-0 text-[#64748B] transition hover:bg-red-500/10 hover:text-red-600 dark:text-[#94A3B8] dark:hover:bg-red-500/20 dark:hover:text-red-400"
+                          className="h-9 w-9 hover:text-loss"
                           title="Xóa"
                           aria-label="Xóa"
                           onClick={async () => {
@@ -505,7 +414,7 @@ export function CalendarPage() {
                             if (pin) delMut.mutate({ data: { id: ev.id, pin } });
                           }}
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     )}
@@ -513,108 +422,44 @@ export function CalendarPage() {
                 ))}
               </ul>
             )}
-          </div>
-        </Card>
+          </Card>
 
-        {/* ── Side panels ───────────────────────────────── */}
-        <div
-          className="grid min-h-0 flex-1 gap-4 lg:h-full lg:overflow-hidden"
-          style={{ gridTemplateRows: sideCardRows }}
-        >
-          {/* Upcoming */}
-          <Card
-            className="flex min-h-0 flex-col overflow-hidden border border-border bg-card text-[#0F172A] shadow-(--shadow-card) dark:border-[#334155]"
-          >
-            <div className="flex shrink-0 items-start justify-between gap-3">
-              <div className="min-w-0">
-                <CardTitle className="text-[#0F172A] dark:text-white">Sắp tới</CardTitle>
-                <CardDesc className="mb-0 mt-1 text-[#64748B] dark:text-[#94A3B8]">
-                  Kể cả mốc lặp năm sau
-                </CardDesc>
-              </div>
-              {upcoming.length > 0 && (
-                <div className="grid h-8 min-w-8 shrink-0 place-items-center rounded-lg bg-[#0F172A] px-2 text-xs font-semibold text-white dark:border dark:border-[#334155] dark:bg-[#162238] dark:text-white">
-                  {upcoming.length}
-                </div>
-              )}
-            </div>
-
-            <ul className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+          <Card className="shrink-0">
+            <CardTitle>Sắp tới</CardTitle>
+            <CardDesc>{upcoming.length} mốc, kể cả mốc lặp năm sau</CardDesc>
+            <ul className="mt-2 divide-y divide-border/70">
               {upcoming.length === 0 && (
-                <li className="rounded-xl border border-dashed border-[#94A3B8] bg-[#CDD5DF] px-3 py-4 text-center text-xs text-[#64748B] dark:border-[#334155] dark:bg-[#0F172A] dark:text-[#94A3B8]">
-                  Chưa có mốc phía trước.
-                </li>
+                <li className="py-2 text-sm text-muted-foreground">Chưa có mốc phía trước.</li>
               )}
-
-              {upcomingGroups.map((group) => {
-                const isTodayOccur = group.date === today;
-                return (
-                  <li key={group.date} className="relative pb-3 pl-6">
-                    <span className="absolute left-0 top-2 h-2.5 w-2.5 rounded-full bg-[#64748B] dark:bg-[#94A3B8]" />
-                    <div className="flex items-start gap-3">
-                      <span
-                        className={cn(
-                          "mt-0.5 inline-flex min-w-[5.2rem] justify-center rounded-md border px-2 py-1 text-[10px] font-semibold tabular-nums",
-                          isTodayOccur
-                            ? "border-[#F59E0B] bg-[#FFF7ED] text-[#B45309] dark:border-[#F59E0B] dark:bg-[#3B2A13] dark:text-[#FBBF24]"
-                            : "border-[#CBD5E1] bg-[#F8FAFC] text-[#475569] dark:border-[#334155] dark:bg-[#0F172A] dark:text-[#94A3B8]",
-                        )}
-                      >
-                        {formatViDate(group.date)}
-                      </span>
-                      <div className="min-w-0 flex-1 border-l border-[#CBD5E1] pl-3 dark:border-[#334155]">
-                        <div>
-                          {group.items.map(({ ev, days }) => (
-                            <div key={`${group.date}-${ev.id}`} className="relative pb-3 pl-3.5">
-                              <span className="absolute left-0 top-[0.8rem] h-1 w-1 rounded-full bg-[#64748B] dark:bg-[#94A3B8]" />
-                              <p className="text-xs leading-5 text-[#0F172A] dark:text-white">
-                                {alertMessage(ev.title, days)}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
+              {upcoming.map(({ ev, occur, days }) => (
+                <li key={ev.id}>
+                  <button type="button" onClick={() => goToDate(occur)} className="flex w-full items-center gap-3 rounded-md py-2 text-left hover:bg-muted">
+                    <span className="min-w-0 flex-1 break-words">
+                      <span className="block text-sm font-medium">{ev.title}</span>
+                      <span className="block text-xs tabular-nums text-muted-foreground">{formatViDate(occur)}</span>
+                    </span>
+                    <span className={cn("shrink-0 rounded-md px-2 py-1 text-xs font-semibold tabular-nums", days <= 3 ? "bg-warn/25" : "text-muted-foreground")}>
+                      {days <= 0 ? "Hôm nay" : `Còn ${days} ngày`}
+                    </span>
+                  </button>
+                </li>
+              ))}
             </ul>
           </Card>
 
-          {/* Past */}
-          <Card
-            className="flex min-h-0 flex-col overflow-hidden border border-border bg-card text-[#0F172A] shadow-(--shadow-card) dark:border-[#334155]"
-          >
-            <div className="shrink-0">
-              <CardTitle className="text-[#0F172A] dark:text-white">Đã qua</CardTitle>
-              <CardDesc className="mb-0 mt-1 text-[#64748B] dark:text-[#94A3B8]">
-                10 mốc gần nhất
-              </CardDesc>
-            </div>
-            <ul className="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
+          <Card className="shrink-0">
+            <CardTitle>Đã qua</CardTitle>
+            <CardDesc>10 mốc gần nhất</CardDesc>
+            <ul className="mt-2 divide-y divide-border/70">
               {past.length === 0 && (
-                <li className="rounded-xl border border-dashed border-[#94A3B8] bg-[#CDD5DF] px-3 py-4 text-center text-xs text-[#64748B] dark:border-[#334155] dark:bg-[#0F172A] dark:text-[#94A3B8]">
-                  Chưa có mốc đã qua.
-                </li>
+                <li className="py-2 text-sm text-muted-foreground">Chưa có mốc đã qua.</li>
               )}
-              {pastGroups.map((group) => (
-                <li key={group.date} className="relative pb-3 pl-6">
-                  <span className="absolute left-0 top-2 h-2.5 w-2.5 rounded-full bg-[#64748B] dark:bg-[#94A3B8]" />
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 inline-flex min-w-[5.2rem] justify-center rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-1 text-[10px] font-semibold tabular-nums text-[#475569] dark:border-[#334155] dark:bg-[#0F172A] dark:text-[#94A3B8]">
-                      {formatViDate(group.date)}
-                    </span>
-                    <div className="min-w-0 flex-1 border-l border-[#CBD5E1] pl-3 dark:border-[#334155]">
-                      <div>
-                        {group.items.map(({ ev, occur }) => (
-                          <div key={`${group.date}-${ev.id}:${occur}`} className="relative pb-3 pl-3.5">
-                            <span className="absolute left-0 top-[0.8rem] h-1 w-1 rounded-full bg-[#64748B] dark:bg-[#94A3B8]" />
-                            <p className="text-xs leading-5 text-[#0F172A] dark:text-white">{ev.title}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+              {past.map(({ ev, occur }) => (
+                <li key={`${ev.id}:${occur}`}>
+                  <button type="button" onClick={() => goToDate(occur)} className="flex w-full items-baseline justify-between gap-3 rounded-md py-2 text-left hover:bg-muted">
+                    <span className="min-w-0 break-words text-sm">{ev.title}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{formatViDate(occur)}</span>
+                  </button>
                 </li>
               ))}
             </ul>
