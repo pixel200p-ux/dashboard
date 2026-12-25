@@ -7,7 +7,7 @@ import { useMilestones, useProfile, useSaveProfile } from "@/lib/use-profile";
 import { usePortfolio } from "@/lib/use-portfolio";
 import { PROFILE_SEASON_BG, resolveProfileSeason, type ProfileSeason } from "@/constants/seasons";
 import { useUiStore } from "@/lib/ui-store";
-import { UserRound, Activity, BarChart3, ChevronDown, ChevronUp } from "lucide-react";
+import { UserRound, ChevronDown, ChevronUp, Pencil } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { FilterMenu } from "@/components/FilterMenu";
 import { saveSharedLoginTheme } from "@/lib/api/login-theme";
@@ -55,6 +55,23 @@ const emptyStat: TxStat = {
   bankClosed: 0,
 };
 
+function StatRow({ label, stats, total = false }: { label: string; stats: TxStat; total?: boolean }) {
+  const cell = (value: number, extra = "") => (
+    <td className={`py-2 ${value === 0 ? "text-muted-foreground" : ""} ${extra}`}>{value}</td>
+  );
+  return (
+    <tr className={`border-t border-border/70 ${total ? "text-lg font-bold" : "text-sm"}`}>
+      <th scope="row" className="py-2 text-left font-sans text-sm font-semibold">{label}</th>
+      {cell(stats.open)}
+      {cell(stats.closed)}
+      {cell(stats.buys, stats.buys ? "text-profit" : "")}
+      {cell(stats.sells, stats.sells ? "text-loss" : "")}
+      {cell(stats.bankOpen, "border-l border-border")}
+      {cell(stats.bankClosed)}
+    </tr>
+  );
+}
+
 export function ProfilePage() {
   const { data: profile, isPending } = useProfile();
   const { data: marks, isPending: marksPending } = useMilestones();
@@ -70,7 +87,6 @@ export function ProfilePage() {
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
   const [kindFilter, setKindFilter] = useState("ALL");
-  const [openYear, setOpenYear] = useState<string | null>(null);
   const [previousSeason, setPreviousSeason] = useState<ProfileSeason | null>(null);
   const [seasonTransitioning, setSeasonTransitioning] = useState(false);
   const [seasonMenuOpen, setSeasonMenuOpen] = useState(false);
@@ -214,7 +230,7 @@ export function ProfilePage() {
               style={{ backgroundImage: `url(${PROFILE_SEASON_BG[season][theme]})` }}
               aria-hidden
             />
-            <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-background/30 via-background/0 to-black/10" />
+            <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/60 via-transparent via-45% to-transparent" />
             <div className="absolute right-3 top-3 z-10">
               <button
                 type="button"
@@ -254,7 +270,7 @@ export function ProfilePage() {
   </div>
 )}
             </div>
-            <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 px-4 pb-4 md:gap-4 md:px-6 md:pb-5">
+            <div className="absolute inset-x-0 bottom-0 z-[2] flex items-end gap-3 px-4 pb-4 md:gap-4 md:px-6 md:pb-5">
             <button
               type="button"
               aria-label={coverExpanded ? "Thu gọn ảnh nền" : "Mở rộng ảnh nền"}
@@ -266,6 +282,7 @@ export function ProfilePage() {
             </button>
               <button
                 type="button"
+                aria-label="Đổi ảnh đại diện"
                 className="profile-hero-avt pointer-events-auto relative h-16 w-16 overflow-hidden rounded-full border-2 border-background/80 bg-card/80 shadow-md backdrop-blur-sm md:h-20 md:w-20"
                 onClick={() => avaRef.current?.click()}
               >
@@ -278,27 +295,36 @@ export function ProfilePage() {
                 )}
               </button>
 
-              <div className="profile-hero-name pointer-events-auto min-w-0 max-w-[min(18rem,52vw)] pb-2 md:pb-2.5">
-                <div className="inline-flex max-w-full items-center rounded-full border border-white/10 bg-background/55 px-2.5 py-1 shadow-sm backdrop-blur-sm ring-1 ring-border/30 dark:bg-background/30 dark:border-white/10">
-                  {editingName ? (
-                    <form onSubmit={(e) => { e.preventDefault(); handleSaveName(); }}>
-                      <Input
-                        autoFocus
-                        value={name}
-                        onChange={(e) => setNameDraft(e.target.value)}
-                        onBlur={handleSaveName}
-                        className="h-8 max-w-sm rounded-full border-0 bg-transparent px-1 text-lg font-bold tracking-tight shadow-none md:text-xl"
-                      />
-                    </form>
-                  ) : (
+              <div className="profile-hero-name min-w-0 flex-1 pb-1 md:pb-2">
+                {editingName ? (
+                  <form onSubmit={(e) => { e.preventDefault(); handleSaveName(); }}>
+                    <Input
+                      autoFocus
+                      aria-label="Tên hiển thị"
+                      value={name}
+                      onChange={(e) => setNameDraft(e.target.value)}
+                      onBlur={handleSaveName}
+                      className="h-9 max-w-xs bg-background/90 text-lg font-bold md:text-xl"
+                    />
+                  </form>
+                ) : (
+                  <div className="flex items-center gap-1 text-white">
                     <h1
-                      className="cursor-text truncate text-xl font-bold tracking-tight text-foreground drop-shadow-sm md:text-2xl"
+                      className="cursor-text truncate text-xl font-bold tracking-tight text-white [text-shadow:0_1px_8px_rgb(0_0_0/0.6)] md:text-3xl"
                       onDoubleClick={() => setEditingName(true)}
                     >
                       {profile.displayName}
                     </h1>
-                  )}
-                </div>
+                    <button
+                      type="button"
+                      aria-label="Đổi tên hiển thị"
+                      onClick={() => setEditingName(true)}
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-full opacity-80 transition hover:bg-black/40 hover:opacity-100"
+                    >
+                      <Pencil className="h-4 w-4 drop-shadow" />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -320,167 +346,82 @@ export function ProfilePage() {
         />
 
         <div className="mt-4 grid gap-2.5 lg:grid-cols-12 lg:gap-3">
-          <Card className="profile-card lg:col-span-5 flex h-auto min-h-0 flex-col overflow-hidden border-border bg-card shadow-(--shadow-card)">
-            <div className="mb-3 flex items-center justify-between border-b border-border/70 pb-2">
-              <div>
-                <CardTitle className="flex items-center gap-2 text-foreground">
-                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
-                  Thống kê lệnh
-                </CardTitle>
-                <CardDesc className="mt-0.5">Tổng quan không tính lệnh đã xóa</CardDesc>
-              </div>
-            </div>
-
-            <div data-profile-scroll className="space-y-3 pr-1 overscroll-contain">
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-xl border border-border bg-muted/50 px-3.5 py-2.5">
-                  <p className="text-[11px] font-medium text-muted-foreground">Đang mở</p>
-                  <p className="font-mono text-2xl font-bold tabular-nums text-foreground">{txStats.open}</p>
-                </div>
-                <div className="rounded-xl border border-border bg-muted/40 px-3.5 py-2.5">
-                  <p className="text-[11px] font-medium text-muted-foreground">Đã chốt</p>
-                  <p className="font-mono text-2xl font-bold tabular-nums text-foreground">{txStats.closed}</p>
-                </div>
-              </div>
-
-              {/* ===== SECTION: Giao dịch khớp & Sổ Ngân hàng ===== */}
-              <div className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-muted/20">
-                {/* Giao dịch khớp */}
-                <div className="flex items-center justify-between gap-3 px-3.5 py-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-background text-[10px] font-bold text-muted-foreground ring-1 ring-border/70">
-                      GD
-                    </span>
-                    <span className="text-xs font-medium text-muted-foreground">Giao dịch khớp</span>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="font-mono text-base font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-                        {txStats.buys}
-                      </span>
-                      <span className="text-[10px] font-medium text-muted-foreground">Mua</span>
-                    </div>
-                    <div className="h-3.5 w-px bg-border" />
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="font-mono text-base font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-                        {txStats.sells}
-                      </span>
-                      <span className="text-[10px] font-medium text-muted-foreground">Bán</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Sổ Ngân hàng */}
-                <div className="flex items-center justify-between gap-3 px-3.5 py-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-background text-[10px] font-bold text-muted-foreground ring-1 ring-border/70">
-                      NH
-                    </span>
-                    <span className="text-xs font-medium text-muted-foreground">Sổ Ngân hàng</span>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="font-mono text-base font-semibold tabular-nums text-foreground">
-                        {txStats.bankOpen}
-                      </span>
-                      <span className="text-[10px] font-medium text-muted-foreground">Đang gửi</span>
-                    </div>
-                    <div className="h-3.5 w-px bg-border" />
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="font-mono text-base font-semibold tabular-nums text-foreground">
-                        {txStats.bankClosed}
-                      </span>
-                      <span className="text-[10px] font-medium text-muted-foreground">Tất toán</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <p className="mb-2 text-xs font-semibold text-muted-foreground">Chi tiết theo năm</p>
+          <Card className="profile-card lg:col-span-12">
+            <CardTitle>Thống kê lệnh</CardTitle>
+            <CardDesc>Không tính lệnh đã xóa</CardDesc>
+            <table className="mt-3 w-full table-fixed text-right tabular-nums [&_td]:pl-1.5 [&_thead_th]:pl-1.5">
+              <thead className="text-xs text-muted-foreground">
+                <tr>
+                  <td className="w-[16%]" />
+                  <th scope="colgroup" colSpan={4} className="border-b border-border pb-1 text-center font-semibold">
+                    Giao dịch
+                  </th>
+                  <th scope="colgroup" colSpan={2} className="border-b border-l border-border pb-1 text-center font-semibold">
+                    Sổ Ngân hàng
+                  </th>
+                </tr>
+                <tr className="align-bottom">
+                  <th scope="col" className="py-1.5 text-left font-medium">Năm</th>
+                  <th scope="col" className="py-1.5 font-medium">Đang mở</th>
+                  <th scope="col" className="py-1.5 font-medium">Đã chốt</th>
+                  <th scope="col" className="py-1.5 font-medium">Mua</th>
+                  <th scope="col" className="py-1.5 font-medium">Bán</th>
+                  <th scope="col" className="border-l border-border py-1.5 font-medium">Đang gửi</th>
+                  <th scope="col" className="py-1.5 font-medium">Tất toán</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono">
+                <StatRow label="Tất cả" stats={txStats} total />
                 {yearStats.map(({ year, stats }) => (
-                  <div key={year} className="mb-2 space-y-2">
-                    <button
-                      type="button"
-                      className="flex w-full items-center gap-2 text-left transition-opacity hover:opacity-80"
-                      onClick={() => setOpenYear((cur) => (cur === year ? null : year))}
-                    >
-                      <span className="rounded-lg border border-indigo-200/60 bg-indigo-50/50 px-2.5 py-1 text-xs font-bold tabular-nums text-indigo-700 dark:border-indigo-800/50 dark:bg-indigo-950/30 dark:text-indigo-300">
-                        {year}
-                      </span>
-                      <span className="h-px min-w-0 flex-1 bg-indigo-100 dark:bg-indigo-900/40" />
-                    </button>
-                    {openYear === year && (
-                      <div className="space-y-2 pl-1">
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="rounded-lg border border-indigo-100/40 bg-indigo-50/40 px-3 py-1.5 dark:border-indigo-900/20 dark:bg-indigo-950/20">
-                            <p className="text-[10px] text-muted-foreground">Đang mở</p>
-                            <p className="font-mono text-lg font-bold tabular-nums">{stats.open}</p>
-                          </div>
-                          <div className="rounded-lg border border-border/40 bg-muted/40 px-3 py-1.5">
-                            <p className="text-[10px] text-muted-foreground">Đã chốt</p>
-                            <p className="font-mono text-lg font-bold tabular-nums">{stats.closed}</p>
-                          </div>
-                        </div>
-                        <p className="text-[11px] text-muted-foreground">Mua {stats.buys} · Bán {stats.sells}</p>
-                      </div>
-                    )}
-                  </div>
+                  <StatRow key={year} label={year} stats={stats} />
                 ))}
-              </div>
-            </div>
+              </tbody>
+            </table>
           </Card>
 
-          <Card className="profile-card lg:col-span-7 flex h-auto min-h-0 flex-col overflow-hidden border-border bg-card shadow-(--shadow-card)">
-            <div className="mb-3 shrink-0 border-b border-border/70 pb-2">
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="flex items-center gap-2 text-foreground">
-                  <Activity className="h-4 w-4 text-muted-foreground" />
-                  Performance history
-                </CardTitle>
-                <FilterMenu
-                  value={kindFilter}
-                  onChange={setKindFilter}
-                  options={[
-                    { id: "ALL", label: "All" },
-                    { id: "nav", label: "NAV" },
-                    { id: "orig", label: "Original" },
-                    { id: "pnl", label: "Lãi/lỗ" },
-                    { id: "tplus", label: "T+" },
-                    { id: "DCDS", label: "DCDS" },
-                    { id: "ETF", label: "ETF" },
-                    { id: "VPS", label: "VPS" },
-                    { id: "SSI", label: "SSI" },
-                    { id: "CRYPTO", label: "Crypto" },
-                    { id: "BANK", label: "Bank" },
-                  ]}
-                />
+          <Card className="profile-card lg:col-span-8">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <CardTitle>Performance history</CardTitle>
+                <CardDesc>Mốc đã đạt, mới nhất ở trên</CardDesc>
               </div>
-              <CardDesc className="mt-0.5">Mốc lịch sử đạt được · xếp mới nhất trên cùng</CardDesc>
+              <FilterMenu
+                value={kindFilter}
+                onChange={setKindFilter}
+                options={[
+                  { id: "ALL", label: "All" },
+                  { id: "nav", label: "NAV" },
+                  { id: "orig", label: "Original" },
+                  { id: "pnl", label: "Lãi/lỗ" },
+                  { id: "tplus", label: "T+" },
+                  { id: "DCDS", label: "DCDS" },
+                  { id: "ETF", label: "ETF" },
+                  { id: "VPS", label: "VPS" },
+                  { id: "SSI", label: "SSI" },
+                  { id: "CRYPTO", label: "Crypto" },
+                  { id: "BANK", label: "Bank" },
+                ]}
+              />
             </div>
 
-            <div data-profile-scroll className="pr-1 overscroll-contain">
-              {marksPending && <p className="text-sm text-muted-foreground">Đang tính mốc…</p>}
+            <div data-profile-scroll className="mt-3 border-t border-border">
+              {marksPending && <p className="pt-3 text-sm text-muted-foreground">Đang tính mốc…</p>}
               {!marksPending && timeline.length === 0 && (
-                <p className="text-sm text-muted-foreground">Chưa có snapshot giá.</p>
+                <p className="pt-3 text-sm text-muted-foreground">
+                  {kindFilter === "ALL" ? "Chưa có mốc nào. Mốc xuất hiện khi đã có snapshot giá." : "Chưa có mốc cho bộ lọc này."}
+                </p>
               )}
-              <ol className="relative ml-2.5 border-l-2 border-border/80">
+              <ol className="divide-y divide-border/70">
                 {timeline.map((g) => (
-                  <li key={g.date} className="relative pb-4 pl-5 last:pb-1">
-                    <span className="absolute -left-[6px] top-1.5 h-3 w-3 rounded-full bg-primary/80 ring-4 ring-background" />
-                    <p className="text-xs font-bold tracking-wide text-foreground/80">
-                      {formatViDate(g.date)}
-                    </p>
-                    <ul className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <li key={g.date} className="grid gap-1 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-4">
+                    <p className="text-sm font-semibold tabular-nums">{formatViDate(g.date)}</p>
+                    <ul className="space-y-1.5">
                       {g.items.map((m, idx) => (
-                        <li
-                          key={`${m.id}-${idx}`}
-                          className="rounded-lg border border-border bg-muted/35 p-2.5 shadow-2xs"
-                        >
-                          <p className="text-xs font-medium leading-snug text-foreground">{m.label}</p>
-                          <p className="mt-0.5 font-mono text-xs font-semibold tabular-nums text-foreground/90">
+                        <li key={`${m.id}-${idx}`} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                          <span className="text-sm text-muted-foreground">{m.label}</span>
+                          <span className="ml-auto font-mono text-sm font-semibold tabular-nums">
                             {displayMoney(m.value, "VND", usd)}
-                          </p>
+                          </span>
                         </li>
                       ))}
                     </ul>
@@ -492,7 +433,7 @@ export function ProfilePage() {
 
           <Card
             data-pet-home=""
-            className={`profile-card relative lg:col-span-12 flex h-auto min-h-40 flex-col overflow-hidden border-border bg-card p-4 shadow-(--shadow-card) ${petExpanded ? "min-h-[50dvh]" : ""} ${dragonAtHome ? "touch-none" : ""}`}
+            className={`profile-card relative lg:col-span-4 flex h-auto min-h-60 flex-col overflow-hidden border-border bg-card p-4 shadow-(--shadow-card) ${petExpanded ? "min-h-[50dvh]" : ""} ${dragonAtHome ? "touch-none" : ""}`}
           >
             <div className="relative z-10 flex items-center justify-between">
               <div className="flex items-center gap-2">
