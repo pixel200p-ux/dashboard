@@ -27,8 +27,6 @@ import type { PortfolioPayload } from "@/lib/api/portfolio";
 import {
   useUiStore,
   type AssistantPanelSize,
-  type LoginThemeId,
-  type ThemeMode,
 } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 import { PixelBlackHole } from "@/components/PixelBlackHole";
@@ -305,8 +303,6 @@ export function PixelAssistant({
   onOpenChange?: (open: boolean) => void;
 }) {
   const queryClient = useQueryClient();
-  const setTheme = useUiStore((state) => state.setTheme);
-  const setLoginTheme = useUiStore((state) => state.setLoginTheme);
   const assistantPanelSize = useUiStore((state) => state.assistantPanelSize);
   const setAssistantPanelSize = useUiStore((state) => state.setAssistantPanelSize);
 
@@ -764,35 +760,6 @@ export function PixelAssistant({
     const portfolioPrompt = portfolioPromptForFollowup(prompt, messages);
     setDraft("");
     setMessages((current) => [...current, { id: crypto.randomUUID(), role: "user", text: prompt }]);
-
-    const normalizedPrompt = prompt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("vi");
-    const themeCommands: { mode: ThemeMode; pattern: RegExp; label: string }[] = [
-      { mode: "light", pattern: /(?:theme|giao dien|che do).*(?:sang|light)|(?:doi|chuyen).*(?:sang|light)|^(?:sang|light)$/, label: "sáng" },
-      { mode: "dark", pattern: /(?:theme|giao dien|che do).*(?:toi|dark)|(?:doi|chuyen).*(?:toi|dark)|^(?:toi|dark)$/, label: "tối" },
-    ];
-    const themeCommand = themeCommands.find(({ pattern }) => pattern.test(normalizedPrompt));
-    if (themeCommand) {
-      setTheme(themeCommand.mode);
-      const answer = `Đã chuyển giao diện sang chế độ ${themeCommand.label}.`;
-      addPixelMessage(answer, { choices: ["Đổi sang sáng", "Đổi sang tối"] });
-      await saveLocalAnswer(prompt, answer);
-      return;
-    }
-
-    const seasonCommands: { pattern: RegExp; season: LoginThemeId; label: string }[] = [
-      { pattern: /(?:mua|season).*(?:xuan|spring)|\b(?:xuan|spring)\b/, season: "spring", label: "xuân" },
-      { pattern: /(?:mua|season).*(?:ha|he|summer)|\b(?:ha|he|summer)\b/, season: "summer", label: "hạ" },
-      { pattern: /(?:mua|season).*(?:thu|autumn|fall)|\b(?:thu|autumn|fall)\b/, season: "autumn", label: "thu" },
-      { pattern: /(?:mua|season).*(?:dong|winter)|\b(?:dong|winter)\b/, season: "winter", label: "đông" },
-    ];
-    const seasonCommand = seasonCommands.find(({ pattern }) => pattern.test(normalizedPrompt));
-    if (seasonCommand) {
-      setLoginTheme(seasonCommand.season);
-      const answer = `Đã chuyển phong cảnh giao diện sang mùa ${seasonCommand.label}.`;
-      addPixelMessage(answer, { choices: ["Mùa xuân", "Mùa hạ", "Mùa thu", "Mùa đông"] });
-      await saveLocalAnswer(prompt, answer);
-      return;
-    }
 
     if (/^(đố vui|đố vui tài chính|đố vui tiếp)$/i.test(prompt)) {
       const quiz = quizMessage();
