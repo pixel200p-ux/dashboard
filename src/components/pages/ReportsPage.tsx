@@ -1,4 +1,3 @@
-import { Kpi } from "@/components/Kpi";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -32,49 +31,57 @@ import { deleteCapital, deleteBank, updateBankRedemption } from "@/lib/api/portf
 import { deleteCorporateAction } from "@/lib/api/corporate-actions";
 import { useUiStore } from "@/lib/ui-store";
 import { askEditPin } from "@/lib/edit-pin";
-import { ChevronDown, Pencil, Trash2, TrendingUp, TrendingDown } from "lucide-react";
+import { ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-function RealizedProfitCard({
-  holding,
+function RealizedTable({
+  rows,
+  empty,
   currency,
   usd,
 }: {
-  holding: HoldingView;
+  rows: HoldingView[];
+  empty: string;
   currency: DisplayCurrency;
   usd: number;
 }) {
-  const totalPnl = holding.realizedTradePnl + holding.tplusProfitCompleted;
-  const pnlPct = holding.totalInvested > 0 ? (totalPnl / holding.totalInvested) * 100 : 0;
-  const isProfit = totalPnl >= 0;
-
+  if (rows.length === 0) return <p className="py-4 text-center text-sm text-muted-foreground">{empty}</p>;
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-border bg-card p-3 shadow-sm">
-      <div className="flex items-center justify-between">
-        <span className="text-lg font-bold">{holding.symbol}</span>
-        <Badge className={isProfit ? "border-emerald-500 text-emerald-600" : "border-rose-500 text-rose-600"}>
-          {isProfit ? <TrendingUp className="mr-1 h-3 w-3" /> : <TrendingDown className="mr-1 h-3 w-3" />}
-          {formatPct(pnlPct)}
-        </Badge>
-      </div>
-      <div className="mt-1 flex flex-col">
-        <span className="text-xs text-muted-foreground uppercase tracking-wider">
-          Lãi/Lỗ đã chốt (gồm tác động cổ tức)
-        </span>
-        <span className={`text-xl font-mono font-bold ${signedClass(totalPnl)}`}>
-          {displayMoney(totalPnl, currency, usd)}
-        </span>
-      </div>
-      <div className="mt-2 grid grid-cols-2 gap-2 text-[10px] text-muted-foreground border-t border-border/50 pt-2">
-        <div>
-          <span>Tổng giá trị mua: </span>
-          <span className="font-mono">{displayMoney(holding.totalInvested, currency, usd)}</span>
-        </div>
-        <div className="text-right">
-          <span>Cổ tức gộp (đã phản ánh vào Lãi/Lỗ): </span>
-          <span className="font-mono text-emerald-600">{displayMoney(holding.cashDividend, currency, usd)}</span>
-        </div>
-      </div>
+    <div className="table-scroll">
+      <table className="stack-table w-full text-left text-sm">
+        <thead className="text-xs text-muted-foreground">
+          <tr className="border-b border-border">
+            <th className="px-2 py-2 font-medium">Mã</th>
+            <th className="px-2 py-2 text-right font-medium">Lãi/lỗ đã chốt</th>
+            <th className="px-2 py-2 text-right font-medium">Tỷ suất</th>
+            <th className="px-2 py-2 text-right font-medium">Tổng giá trị mua</th>
+            <th className="px-2 py-2 text-right font-medium">Cổ tức gộp</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((h) => {
+            const total = h.realizedTradePnl + h.tplusProfitCompleted;
+            const pct = h.totalInvested > 0 ? (total / h.totalInvested) * 100 : 0;
+            return (
+              <tr key={h.assetId} className="border-b border-border/70">
+                <td className="px-2 py-2 font-semibold">{h.symbol}</td>
+                <td data-label="Lãi/lỗ đã chốt" className={`px-2 py-2 text-right font-mono font-semibold tabular-nums ${signedClass(total)}`}>
+                  {displayMoney(total, currency, usd)}
+                </td>
+                <td data-label="Tỷ suất" className={`px-2 py-2 text-right font-mono tabular-nums ${signedClass(total)}`}>
+                  {formatPct(pct)}
+                </td>
+                <td data-label="Tổng giá trị mua" className="px-2 py-2 text-right font-mono tabular-nums">
+                  {displayMoney(h.totalInvested, currency, usd)}
+                </td>
+                <td data-label="Cổ tức gộp" className="px-2 py-2 text-right font-mono tabular-nums">
+                  {displayMoney(h.cashDividend, currency, usd)}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -244,37 +251,42 @@ export function ReportsPage() {
         onClose={() => setDeleteTarget(null)}
       />
       <div>
-        <h1 className="text-4xl font-semibold tracking-tight">Reports</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Reports</h1>
         <p className="text-sm text-muted-foreground">Sổ lịch sử toàn danh mục · sửa/xóa cần mã bảo vệ 6 số</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="col-span-2 min-w-0 sm:col-span-1">
-          <Kpi label="Original Capital" value={displayMoney(s.originalCapital, currency, usd)} />
+      <Card>
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-end">
+          <div className="min-w-0">
+            <p className="text-sm text-muted-foreground">NAV</p>
+            <p className="mt-1 break-words font-mono text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
+              {displayMoney(s.nav, currency, usd)}
+            </p>
+            <p className={`mt-1 font-mono text-base font-medium tabular-nums ${signedClass(s.totalPnl)}`}>
+              {displayMoney(s.totalPnl, currency, usd)}
+              {s.originalCapital > 0 ? ` (${formatPct(s.totalReturnPct)})` : ""}
+            </p>
+            {s.originalCapital <= 0 && (
+              <p className="text-xs text-muted-foreground">Original Capital = 0 · toàn bộ NAV là lãi/lỗ</p>
+            )}
+          </div>
+          <div className="min-w-0 border-t border-border pt-3 md:border-l md:border-t-0 md:pl-5 md:pt-0">
+            <p className="text-xs text-muted-foreground">Original Capital</p>
+            <p className="break-words font-mono text-xl font-semibold tabular-nums">
+              {displayMoney(s.originalCapital, currency, usd)}
+            </p>
+          </div>
+          <div className="min-w-0 border-t border-border pt-3 md:border-l md:border-t-0 md:pl-5 md:pt-0">
+            <p className="text-xs text-muted-foreground">Tiền mặt & quyền/cổ tức chờ về</p>
+            <p className="break-words font-mono text-xl font-semibold tabular-nums">
+              {displayMoney(cashAndReceivables, currency, usd)}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {cashAndReceivables < 0 ? "Âm: kiểm tra vốn nạp hoặc giao dịch đã nhập" : "Gồm tiền bán chưa tái đầu tư"}
+            </p>
+          </div>
         </div>
-        <div className="min-w-0">
-          <Kpi
-            label="Tiền mặt & quyền/cổ tức chờ về"
-            value={displayMoney(cashAndReceivables, currency, usd)}
-            hint={
-              cashAndReceivables < 0
-                ? "Âm: kiểm tra vốn nạp hoặc giao dịch đã nhập"
-                : "Gồm tiền bán chưa tái đầu tư"
-            }
-          />
-        </div>
-        <div className="min-w-0">
-          <Kpi label="NAV" value={displayMoney(s.nav, currency, usd)} />
-        </div>
-        <div className="min-w-0">
-          <Kpi
-            label="Hiệu suất"
-            value={s.originalCapital > 0 ? formatPct(s.totalReturnPct) : displayMoney(s.totalPnl, currency, usd)}
-            hint={s.originalCapital > 0 ? displayMoney(s.totalPnl, currency, usd) : "Original Capital = 0 · toàn bộ NAV là lãi/lỗ"}
-            tone={s.totalPnl > 0 ? "profit" : s.totalPnl < 0 ? "loss" : "default"}
-          />
-        </div>
-      </div>
+      </Card>
 
       {realizedHoldings.length > 0 && (
         <Card className="p-4">
@@ -289,31 +301,13 @@ export function ReportsPage() {
               <TabsTrigger value="crypto">Crypto</TabsTrigger>
             </TabsList>
             <TabsContent value="vps">
-              <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                {vpsRealized.length > 0 ? (
-                  vpsRealized.map((h) => <RealizedProfitCard key={h.assetId} holding={h} currency={currency} usd={usd} />)
-                ) : (
-                  <p className="text-sm text-muted-foreground col-span-full py-4 text-center">Chưa có lãi/lỗ đã chốt ở VPS</p>
-                )}
-              </div>
+              <RealizedTable rows={vpsRealized} empty="Chưa có lãi/lỗ đã chốt ở VPS" currency={currency} usd={usd} />
             </TabsContent>
             <TabsContent value="ssi">
-              <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                {ssiRealized.length > 0 ? (
-                  ssiRealized.map((h) => <RealizedProfitCard key={h.assetId} holding={h} currency={currency} usd={usd} />)
-                ) : (
-                  <p className="text-sm text-muted-foreground col-span-full py-4 text-center">Chưa có lãi/lỗ đã chốt ở SSI</p>
-                )}
-              </div>
+              <RealizedTable rows={ssiRealized} empty="Chưa có lãi/lỗ đã chốt ở SSI" currency={currency} usd={usd} />
             </TabsContent>
             <TabsContent value="crypto">
-              <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                {cryptoRealized.length > 0 ? (
-                  cryptoRealized.map((h) => <RealizedProfitCard key={h.assetId} holding={h} currency={currency} usd={usd} />)
-                ) : (
-                  <p className="text-sm text-muted-foreground col-span-full py-4 text-center">Chưa có lãi/lỗ đã chốt ở Crypto</p>
-                )}
-              </div>
+              <RealizedTable rows={cryptoRealized} empty="Chưa có lãi/lỗ đã chốt ở Crypto" currency={currency} usd={usd} />
             </TabsContent>
           </Tabs>
         </Card>
@@ -398,8 +392,8 @@ export function ReportsPage() {
         </div>
 
         <div className="table-scroll mt-3 max-h-125 overflow-y-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 z-10 bg-card text-xs uppercase text-muted-foreground">
+          <table className="stack-table w-full text-left text-sm">
+            <thead className="sticky top-0 z-10 bg-card text-xs text-muted-foreground">
               <tr className="border-b border-border">
                 <th className="w-12 px-2 py-2">STT</th>
                 <th className="px-2 py-2">Ngày</th>
@@ -416,10 +410,10 @@ export function ReportsPage() {
             <tbody>
               {rows.map((r, idx) => (
                 <tr key={r.id} className="border-b border-border/70">
-                  <td className="px-2 py-2 text-center font-mono tabular-nums">{idx + 1}</td>
-                  <td className="whitespace-nowrap px-2 py-2">{formatViDate(r.date)}</td>
-                  <td className="px-2 py-2">{r.bucket === "CRYPTO" ? "Crypto" : r.bucket}</td>
-                  <td className="px-2 py-2 font-medium">
+                  <td data-hide="" className="px-2 py-2 text-center font-mono tabular-nums">{idx + 1}</td>
+                  <td data-label="Ngày" className="whitespace-nowrap px-2 py-2">{formatViDate(r.date)}</td>
+                  <td data-label="Danh mục" className="px-2 py-2">{r.bucket === "CRYPTO" ? "Crypto" : r.bucket}</td>
+                  <td data-label="Mã" className="px-2 py-2 font-medium">
                     {r.symbol}
                     {(r.kind === "BUY_TPLUS" || r.kind === "SELL_TPLUS") && (
                       <Badge tone="navy" className="ml-1">
@@ -427,11 +421,11 @@ export function ReportsPage() {
                       </Badge>
                     )}
                   </td>
-                  <td className="px-2 py-2">{r.kindLabel}</td>
-                  <td className="px-2 py-2 text-right font-mono tabular-nums">
+                  <td data-label="Loại" className="px-2 py-2">{r.kindLabel}</td>
+                  <td data-label="SL" className="px-2 py-2 text-right font-mono tabular-nums">
                     {r.quantity != null ? formatQty(r.quantity, r.assetType === "ORIGINAL" ? "STOCK" : r.assetType) : "—"}
                   </td>
-                  <td className="px-2 py-2 text-right font-mono tabular-nums">
+                  <td data-label="Giá quy đổi / gốc" className="px-2 py-2 text-right font-mono tabular-nums">
                     {r.price != null && r.assetType !== "ORIGINAL" && r.assetType !== "BANK" ? (
                       <div>
                         <div>
@@ -453,14 +447,14 @@ export function ReportsPage() {
                       "—"
                     )}
                   </td>
-                  <td className={`px-2 py-2 text-right font-mono tabular-nums ${signedClass(r.amount)}`}>
+                  <td data-label="Số tiền" className={`px-2 py-2 text-right font-mono tabular-nums ${signedClass(r.amount)}`}>
                     {r.amount !== 0 ? displayMoney(Math.abs(r.amount), currency, usd) : "—"}
                     {r.amount < 0 ? "" : r.amount > 0 && (r.kind === "DEPOSIT" || r.kind === "SELL" || r.kind === "SELL_TPLUS" || r.kind === "CASH_DIVIDEND") ? "" : ""}
                   </td>
-                  <td className="max-w-[16rem] truncate px-2 py-2 text-xs text-muted-foreground" title={r.notes ?? ""}>
+                  <td data-label="Ghi chú" className="max-w-[16rem] truncate px-2 py-2 text-xs text-muted-foreground" title={r.notes ?? ""}>
                     {r.notes ?? "—"}
                   </td>
-                  <td className="px-2 py-2">
+                  <td data-actions="" className="px-2 py-2">
                     {r.kind !== "BANK_ROLLOVER" && (
                       <div className="flex justify-end gap-1">
                         <button

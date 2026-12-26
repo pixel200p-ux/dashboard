@@ -50,7 +50,7 @@ export function TplusOpenCard({
       : `0 / ${displayPrice(c.originalAvgCost || c.adjustedAvgCost, c.assetType, displayCurrency, usdVnd)}`;
 
   return (
-    <Card className="flex gap-3 bg-card dark:bg-[#2b3d5b]">
+    <Card className="flex gap-3">
       <div className="min-w-0 flex-1 space-y-2">
         <button
           type="button"
@@ -83,7 +83,7 @@ export function TplusOpenCard({
           </p>
         </button>
 
-        <ul className="space-y-1 text-xs text-muted-foreground">
+        <ul className="divide-y divide-border/60 text-[13px] tabular-nums">
           {c.openLots.map((l) => {
             const marketPrice = c.currentPrice ?? 0;
             const pnl = (marketPrice - l.buyPrice) * l.qtyRemaining;
@@ -92,15 +92,14 @@ export function TplusOpenCard({
                 ? ((marketPrice - l.buyPrice) / l.buyPrice) * 100
                 : 0;
             return (
-              <li key={l.buyTxId}>
-                OPEN {formatViDate(l.buyDate)} ·{" "}
-                {formatQty(l.qtyRemaining, c.assetType)} @{" "}
-                {displayPrice(l.buyPrice, c.assetType, displayCurrency, usdVnd)}
-                {" · "}
-                {c.assetType === "CRYPTO"
-                  ? formatUsd(pnl)
-                  : formatVndProfit(pnl)}{" "}
-                <span className={signedClass(pct)}>{formatPct(pct)}</span>
+              <li key={l.buyTxId} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5">
+                <span className="text-muted-foreground">
+                  {formatViDate(l.buyDate)} · {formatQty(l.qtyRemaining, c.assetType)} @{" "}
+                  {displayPrice(l.buyPrice, c.assetType, displayCurrency, usdVnd)}
+                </span>
+                <span className={`ml-auto font-mono ${signedClass(pct)}`}>
+                  {c.assetType === "CRYPTO" ? formatUsd(pnl) : formatVndProfit(pnl)} ({formatPct(pct)})
+                </span>
               </li>
             );
           })}
@@ -108,8 +107,7 @@ export function TplusOpenCard({
 
         {detail && (
           <>
-            <div className="my-1 h-px w-16 bg-border/80" />
-            <dl className="grid grid-cols-2 gap-2 rounded-md border border-border/70 bg-muted/30 p-2 text-sm">
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border pt-3 text-sm">
               <div>
                 <InfoLabel
                   label="Số lượng Trade"

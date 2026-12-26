@@ -198,24 +198,18 @@ export function SettingsPage() {
   const trashRows = trashData ? getTrashRows(trashData) : [];
 
   return (
-    <div className="settings-page relative mx-auto w-full max-w-6xl space-y-6 pb-8">
-      <header className="settings-hero relative overflow-hidden rounded-2xl border border-border/70 p-5 shadow-(--shadow-card) sm:p-7">
-        <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0 flex-1">
-            <div className="mb-3 flex items-center justify-between gap-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Workspace preferences</p>
-              <p className="whitespace-nowrap text-right font-mono text-sm font-semibold tabular-nums">
-                {data.state.usdVnd.toLocaleString("vi-VN")} VND
-              </p>
-            </div>
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Settings</h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Quản lý tài khoản, giao diện và các quy tắc tính toán của sổ cái.</p>
-          </div>
-          <div className="flex items-center gap-2 rounded-full border border-border/70 bg-background/45 px-3 py-2 text-xs font-medium backdrop-blur-md">
-            <span className="h-2 w-2 rounded-full bg-profit shadow-[0_0_0_4px_color-mix(in_oklab,var(--app-profit)_15%,transparent)]" />
-            {accountName}
-          </div>
+    <div className="settings-page relative mx-auto w-full max-w-6xl space-y-4 pb-8">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
+          <p className="text-sm text-muted-foreground">Quản lý tài khoản, giao diện và các quy tắc tính toán của sổ cái.</p>
         </div>
+        <p className="text-right text-sm">
+          <span className="block font-medium">{accountName}</span>
+          <span className="block font-mono text-xs tabular-nums text-muted-foreground">
+            1 USD = {data.state.usdVnd.toLocaleString("vi-VN")} VND
+          </span>
+        </p>
       </header>
 
       <section>
@@ -248,19 +242,19 @@ export function SettingsPage() {
       <CollapsibleCard
         title="Phí & thuế mặc định"
         defaultOpen={false}
-        className="settings-panel w-full p-0"
+        className="settings-panel w-full"
         headerAction={
           <Button size="sm" variant={editFees ? "outline" : "default"} onClick={(e) => { e.stopPropagation(); setEditFees((v) => !v); }}>{editFees ? "Đóng chỉnh sửa" : <><Pencil className="h-3.5 w-3.5" /> Chỉnh sửa</>}</Button>
         }
       >
-        <div className="p-5 sm:p-6 border-b border-border/70 text-xs text-muted-foreground">Các thông số được dùng khi ghi nhận giao dịch mới.</div>
+        <p className="border-b border-border/70 pb-3 text-xs text-muted-foreground">Các thông số được dùng khi ghi nhận giao dịch mới.</p>
         <div className="divide-y divide-border/60">
           {PROFILES.map((p) => {
             const row = data.ledger.fees.find((f) => f.profile === p.id);
             const d = draft[p.id] ?? { buy: String(row?.buyFeePct ?? 0), sell: String(row?.sellFeePct ?? 0), tax: String(row?.sellTaxPct ?? 0) };
             return (
-              <div key={p.id} className="settings-fee-row p-5 sm:px-6">
-                <div className="mb-4 flex items-center justify-between gap-3"><p className="font-semibold">{p.label}</p><span className="text-xs text-muted-foreground">{p.id === "CRYPTO" ? "Tài sản số" : p.id.includes("STOCK") ? "Chứng khoán" : "Quỹ"}</span></div>
+              <div key={p.id} className={editFees ? "py-3" : "grid gap-2 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-center"}>
+                <div className={`flex items-baseline gap-2 ${editFees ? "mb-3" : ""}`}><p className="font-semibold">{p.label}</p><span className="text-xs text-muted-foreground">{p.id === "CRYPTO" ? "Tài sản số" : p.id.includes("STOCK") ? "Chứng khoán" : "Quỹ"}</span></div>
                 {editFees ? (
                   <form className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end" onSubmit={(e) => { e.preventDefault(); feeMut.mutate({ data: { profile: p.id, buyFeePct: Number(d.buy), sellFeePct: Number(d.sell), sellTaxPct: Number(d.tax) } }); }}>
                     <div><Label className="text-xs">Mua %</Label><Input value={d.buy} onChange={(e) => setDraft((x) => ({ ...x, [p.id]: { ...d, buy: e.target.value } }))} /></div>
@@ -269,7 +263,7 @@ export function SettingsPage() {
                     <Button type="submit" size="sm">Lưu</Button>
                   </form>
                 ) : (
-                  <dl className="grid grid-cols-3 gap-4"><div><dt className="text-xs text-muted-foreground">Mua</dt><dd className="mt-1 font-mono text-sm font-semibold tabular-nums">{row?.buyFeePct ?? 0}%</dd></div><div><dt className="text-xs text-muted-foreground">Bán</dt><dd className="mt-1 font-mono text-sm font-semibold tabular-nums">{row?.sellFeePct ?? 0}%</dd></div><div><dt className="text-xs text-muted-foreground">Thuế</dt><dd className="mt-1 font-mono text-sm font-semibold tabular-nums">{row?.sellTaxPct ?? 0}%</dd></div></dl>
+                  <dl className="grid grid-cols-3 gap-4"><div><dt className="text-xs text-muted-foreground">Mua</dt><dd className="font-mono text-sm font-semibold tabular-nums">{row?.buyFeePct ?? 0}%</dd></div><div><dt className="text-xs text-muted-foreground">Bán</dt><dd className="font-mono text-sm font-semibold tabular-nums">{row?.sellFeePct ?? 0}%</dd></div><div><dt className="text-xs text-muted-foreground">Thuế</dt><dd className="font-mono text-sm font-semibold tabular-nums">{row?.sellTaxPct ?? 0}%</dd></div></dl>
                 )}
               </div>
             );

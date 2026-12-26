@@ -1,4 +1,4 @@
-import { Card, CollapsibleCard } from "@/components/ui/card";
+import { CollapsibleCard } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AllocationCard } from "@/components/pages/AllocationCard";
@@ -112,7 +112,7 @@ function Field({
 }) {
   return (
     <label htmlFor={id} className="flex min-w-0 flex-col gap-1.5 text-sm">
-      <span className="truncate text-muted-foreground">{label}</span>
+      <span className="flex-1 leading-tight text-muted-foreground">{label}</span>
       <input
         id={id}
         type="number"
@@ -394,7 +394,7 @@ export function SimulationPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-4xl font-semibold">Giả lập</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Giả lập</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Công cụ tính trung bình giá &amp; lợi nhuận mục tiêu · tự động lưu
           trên trình duyệt
@@ -406,148 +406,8 @@ export function SimulationPage() {
         description="Giả lập nạp thêm, giá mua và giá mục tiêu."
         defaultOpen
       >
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-muted-foreground">Tự động lưu</p>
-            <button
-              type="button"
-              onClick={reset}
-              className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              Đặt lại
-            </button>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Card>
-              <p className="text-xs text-muted-foreground">
-                Lãi / Lỗ tại giá chốt
-              </p>
-              <p
-                className={cn(
-                  "mt-2 text-2xl font-semibold tabular-nums",
-                  result.pnl > 0
-                    ? "text-profit"
-                    : result.pnl < 0
-                      ? "text-loss"
-                      : "",
-                )}
-              >
-                {pnlSign}
-                {formatNumber(result.pnl)} tr
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {pnlSign}
-                {formatNumber(result.pnlPercent)}% trên tổng vốn{" "}
-                {formatNumber(result.totalCost)} tr
-              </p>
-            </Card>
-            <Card>
-              <p className="text-xs text-muted-foreground">
-                Giá vốn mới (hòa vốn)
-              </p>
-              <p className="mt-2 text-2xl font-semibold tabular-nums">
-                {formatNumber(result.newAverage)}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {Math.abs(averageDifference) < 0.005
-                  ? `Giữ nguyên so với ${formatNumber(result.oldAvgPrice)}`
-                  : averageDifference > 0
-                    ? `Giảm ${formatNumber(averageDifference)} giá so với ${formatNumber(result.oldAvgPrice)}`
-                    : `Tăng ${formatNumber(Math.abs(averageDifference))} giá so với ${formatNumber(result.oldAvgPrice)}`}
-              </p>
-            </Card>
-            <Card>
-              <p className="text-xs text-muted-foreground">
-                Tổng giá trị tại giá chốt
-              </p>
-              <p className="mt-2 text-2xl font-semibold tabular-nums">
-                {formatNumber(result.totalValue)} tr
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Tổng ~{Math.round(result.totalShares).toLocaleString("vi-VN")}{" "}
-                cổ phiếu
-              </p>
-            </Card>
-          </div>
-
-          <Card className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-muted-foreground">
-                Cơ cấu danh mục tại giá mục tiêu
-              </p>
-              <span
-                className={cn(
-                  "rounded-full px-3 py-1 text-xs font-semibold",
-                  result.currentPnlPercent > 0.005
-                    ? "bg-profit/15 text-profit"
-                    : result.currentPnlPercent < -0.005
-                      ? "bg-loss/15 text-loss"
-                      : "bg-primary/10 text-primary",
-                )}
-              >
-                {status}
-              </span>
-            </div>
-            <div
-              ref={trackRef}
-              className="flex h-7 overflow-hidden rounded-lg bg-muted"
-              role="img"
-              aria-label="Tỷ trọng vốn cũ, vốn nạp thêm và lãi lỗ ròng"
-            >
-              <div
-                className="flex items-center justify-center overflow-hidden bg-slate-500 text-xs font-semibold text-white"
-                style={{ width: `${result.oldPercent}%` }}
-              >
-                {segmentLabel(result.oldPercent, "Vốn cũ", trackWidth)}
-              </div>
-              <div
-                className="flex items-center justify-center overflow-hidden bg-primary text-xs font-semibold text-primary-foreground"
-                style={{ width: `${result.newPercent}%` }}
-              >
-                {segmentLabel(result.newPercent, "Nạp", trackWidth)}
-              </div>
-              <div
-                className={cn(
-                  "flex items-center justify-center overflow-hidden text-xs font-semibold text-white",
-                  result.pnl >= 0 ? "bg-profit" : "bg-loss",
-                )}
-                style={{ width: `${result.differencePercent}%` }}
-              >
-                {segmentLabel(
-                  result.differencePercent,
-                  result.pnl >= 0 ? "Lãi" : "Lỗ",
-                  trackWidth,
-                )}
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
-              <span>
-                <i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-slate-500" />
-                Vốn cũ ({formatNumber(result.oldCost)} tr)
-              </span>
-              <span>
-                <i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-primary" />
-                Nạp thêm ({formatNumber(result.addAmt)} tr)
-              </span>
-              <span>
-                <i
-                  className={cn(
-                    "mr-1.5 inline-block h-2.5 w-2.5 rounded-full",
-                    result.pnl >= 0 ? "bg-profit" : "bg-loss",
-                  )}
-                />
-                {result.pnl >= 0 ? "Lãi" : "Lỗ"} ròng (
-                {result.pnl >= 0 ? "+" : "-"}
-                {formatNumber(
-                  result.pnl >= 0 ? result.profitAmt : result.lossAmt,
-                )}{" "}
-                tr)
-              </span>
-            </div>
-          </Card>
-
-          <Card className="space-y-5">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-10">
+          <div className="order-2 space-y-5 lg:order-1">
             <div className="grid gap-3 sm:grid-cols-3">
               <Field
                 id="simulation-current-value"
@@ -577,8 +437,7 @@ export function SimulationPage() {
                 step={0.05}
               />
             </div>
-
-            <div className="grid gap-5 md:grid-cols-3">
+            <div className="space-y-5">
               <SliderRow
                 id="simulation-added"
                 label="Tiền nạp thêm (tr)"
@@ -621,7 +480,148 @@ export function SimulationPage() {
                 onChange={(value) => update("targetPrice", value)}
               />
             </div>
-          </Card>
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+              <p className="text-xs text-muted-foreground">Tự động lưu</p>
+              <button
+                type="button"
+                onClick={reset}
+                className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                Đặt lại
+              </button>
+            </div>
+          </div>
+
+          <div className="order-1 min-w-0 space-y-4 lg:order-2 lg:border-l lg:border-border lg:pl-10">
+            <div>
+              <p className="text-sm text-muted-foreground">
+                Lãi / Lỗ tại giá chốt
+              </p>
+              <p
+                className={cn(
+                  "mt-1 break-words font-mono text-4xl font-semibold tabular-nums",
+                  result.pnl > 0
+                    ? "text-profit"
+                    : result.pnl < 0
+                      ? "text-loss"
+                      : "",
+                )}
+              >
+                {pnlSign}
+                {formatNumber(result.pnl)} tr
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {pnlSign}
+                {formatNumber(result.pnlPercent)}% trên tổng vốn{" "}
+                {formatNumber(result.totalCost)} tr
+              </p>
+            </div>
+
+            <dl className="grid grid-cols-2 gap-3 border-y border-border py-3">
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  Giá vốn mới (hòa vốn)
+                </dt>
+                <dd className="font-mono text-xl font-semibold tabular-nums">
+                  {formatNumber(result.newAverage)}
+                </dd>
+                <dd className="text-xs text-muted-foreground">
+                  {Math.abs(averageDifference) < 0.005
+                    ? `Giữ nguyên so với ${formatNumber(result.oldAvgPrice)}`
+                    : averageDifference > 0
+                      ? `Giảm ${formatNumber(averageDifference)} giá so với ${formatNumber(result.oldAvgPrice)}`
+                      : `Tăng ${formatNumber(Math.abs(averageDifference))} giá so với ${formatNumber(result.oldAvgPrice)}`}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  Tổng giá trị tại giá chốt
+                </dt>
+                <dd className="font-mono text-xl font-semibold tabular-nums">
+                  {formatNumber(result.totalValue)} tr
+                </dd>
+                <dd className="text-xs text-muted-foreground">
+                  Tổng ~{Math.round(result.totalShares).toLocaleString("vi-VN")}{" "}
+                  cổ phiếu
+                </dd>
+              </div>
+            </dl>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-muted-foreground">
+                  Cơ cấu danh mục tại giá mục tiêu
+                </p>
+                <span
+                  className={cn(
+                    "rounded-full px-3 py-1 text-xs font-semibold",
+                    result.currentPnlPercent > 0.005
+                      ? "bg-profit/15 text-profit"
+                      : result.currentPnlPercent < -0.005
+                        ? "bg-loss/15 text-loss"
+                        : "bg-primary/10 text-primary",
+                  )}
+                >
+                  {status}
+                </span>
+              </div>
+              <div
+                ref={trackRef}
+                className="flex h-7 overflow-hidden rounded-lg bg-muted"
+                role="img"
+                aria-label="Tỷ trọng vốn cũ, vốn nạp thêm và lãi lỗ ròng"
+              >
+                <div
+                  className="flex items-center justify-center overflow-hidden bg-slate-500 text-xs font-semibold text-white"
+                  style={{ width: `${result.oldPercent}%` }}
+                >
+                  {segmentLabel(result.oldPercent, "Vốn cũ", trackWidth)}
+                </div>
+                <div
+                  className="flex items-center justify-center overflow-hidden bg-primary text-xs font-semibold text-primary-foreground"
+                  style={{ width: `${result.newPercent}%` }}
+                >
+                  {segmentLabel(result.newPercent, "Nạp", trackWidth)}
+                </div>
+                <div
+                  className={cn(
+                    "flex items-center justify-center overflow-hidden text-xs font-semibold text-white",
+                    result.pnl >= 0 ? "bg-profit" : "bg-loss",
+                  )}
+                  style={{ width: `${result.differencePercent}%` }}
+                >
+                  {segmentLabel(
+                    result.differencePercent,
+                    result.pnl >= 0 ? "Lãi" : "Lỗ",
+                    trackWidth,
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+                <span>
+                  <i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-slate-500" />
+                  Vốn cũ ({formatNumber(result.oldCost)} tr)
+                </span>
+                <span>
+                  <i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-primary" />
+                  Nạp thêm ({formatNumber(result.addAmt)} tr)
+                </span>
+                <span>
+                  <i
+                    className={cn(
+                      "mr-1.5 inline-block h-2.5 w-2.5 rounded-full",
+                      result.pnl >= 0 ? "bg-profit" : "bg-loss",
+                    )}
+                  />
+                  {result.pnl >= 0 ? "Lãi" : "Lỗ"} ròng (
+                  {result.pnl >= 0 ? "+" : "-"}
+                  {formatNumber(
+                    result.pnl >= 0 ? result.profitAmt : result.lossAmt,
+                  )}{" "}
+                  tr)
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       </CollapsibleCard>
 

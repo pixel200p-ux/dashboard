@@ -8,7 +8,7 @@ import { formatUsd, signedClass } from "@/engine/money";
 import { usePortfolio } from "@/lib/use-portfolio";
 import { useUiStore } from "@/lib/ui-store";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import type { TplusCard } from "@/engine/types";
 
@@ -71,6 +71,56 @@ function exportHistory(rows: ReturnType<typeof usePortfolio>["data"]) {
   a.click();
 }
 
+function Group({
+  title,
+  count,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string;
+  count: number;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section className="space-y-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 border-b border-border py-2 text-left"
+        onClick={onToggle}
+      >
+        <span className="text-lg font-semibold">{title}</span>
+        <span className="text-sm text-muted-foreground">{count} mã</span>
+        <ChevronDown className={`ml-auto h-4 w-4 transition ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open ? children : null}
+    </section>
+  );
+}
+
+function CardGrid({ list, usdVnd }: { list: TplusCard[]; usdVnd: number }) {
+  if (list.length === 0) {
+    return <p className="text-sm text-muted-foreground">Không có lệnh T+ đang mở.</p>;
+  }
+  const rows = Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => list.slice(i * 2, i * 2 + 2));
+  return (
+    <div className="space-y-3">
+      {rows.map((row) => (
+        <CollapsibleCardGroup key={row[0].assetId} defaultOpen={false}>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {row.map((card) => (
+              <TplusOpenCard key={card.assetId} card={card} usdVnd={usdVnd} />
+            ))}
+          </div>
+        </CollapsibleCardGroup>
+      ))}
+    </div>
+  );
+}
+
 export function TplusPage() {
   const { data, isPending } = usePortfolio();
   const currency = useUiStore((s) => s.currency);
@@ -92,73 +142,11 @@ export function TplusPage() {
   const vpsCards = stockCards.filter((c) => c.accountId === "vps");
   const ssiCards = stockCards.filter((c) => c.accountId === "ssi");
 
-  function Group({
-    title,
-    count,
-    open,
-    onToggle,
-    children,
-  }: {
-    title: string;
-    count: number;
-    open: boolean;
-    onToggle: () => void;
-    children: React.ReactNode;
-  }) {
-    return (
-      <Card className="space-y-3">
-        <button
-          type="button"
-          className="flex w-full items-center justify-between gap-2 text-left"
-          onClick={onToggle}
-        >
-          <CardTitle>
-            {title}{" "}
-            <span className="text-sm font-normal text-muted-foreground">
-              · {count} mã
-            </span>
-          </CardTitle>
-          <ChevronDown
-            className={`h-4 w-4 transition ${open ? "rotate-180" : ""}`}
-          />
-        </button>
-        {open ? children : null}
-      </Card>
-    );
-  }
-
-  function CardGrid({ list }: { list: TplusCard[] }) {
-    if (list.length === 0) {
-      return (
-        <p className="text-sm text-muted-foreground">
-          Không có lệnh T+ đang mở.
-        </p>
-      );
-    }
-    const rows = Array.from(
-      { length: Math.ceil(list.length / 2) },
-      (_, rowIndex) => list.slice(rowIndex * 2, rowIndex * 2 + 2),
-    );
-    return (
-      <div className="space-y-3">
-        {rows.map((row) => (
-          <CollapsibleCardGroup key={row[0].assetId} defaultOpen={false}>
-            <div className="grid gap-3 lg:grid-cols-2">
-              {row.map((card) => (
-                <TplusOpenCard key={card.assetId} card={card} usdVnd={usd} />
-              ))}
-            </div>
-          </CollapsibleCardGroup>
-        ))}
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-4xl font-semibold">Trade T+</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Trade T+</h1>
           <p className="text-sm text-muted-foreground">
             Chỉ hiện mã đang có lệnh T+ OPEN. Khớp bán chọn tay. Lãi COMPLETED
             mới hạ giá vốn gốc.
@@ -187,16 +175,16 @@ export function TplusPage() {
           >
             <div className="space-y-4">
               <div className="space-y-2">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <h2 className="text-sm font-semibold">
                   VPS
-                </p>
-                <CardGrid list={vpsCards} />
+                </h2>
+                <CardGrid list={vpsCards} usdVnd={usd} />
               </div>
               <div className="space-y-2">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <h2 className="text-sm font-semibold">
                   SSI
-                </p>
-                <CardGrid list={ssiCards} />
+                </h2>
+                <CardGrid list={ssiCards} usdVnd={usd} />
               </div>
             </div>
           </Group>
@@ -206,7 +194,7 @@ export function TplusPage() {
             open={openCrypto}
             onToggle={() => setOpenCrypto((v) => !v)}
           >
-            <CardGrid list={cryptoCards} />
+            <CardGrid list={cryptoCards} usdVnd={usd} />
           </Group>
         </div>
       )}
@@ -215,8 +203,8 @@ export function TplusPage() {
         <Card>
           <CardTitle>Lịch sử T+</CardTitle>
           <div className="table-scroll mt-3">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-muted-foreground">
+            <table className="stack-table w-full text-left text-sm">
+              <thead className="text-xs text-muted-foreground">
                 <tr className="border-b border-border">
                   <th className="px-2 py-2">Mã</th>
                   <th className="px-2 py-2">Account</th>
@@ -230,9 +218,9 @@ export function TplusPage() {
               <tbody>
                 {data.state.tplusHistory.map((c) => (
                   <tr key={c.id} className="border-b border-border/70">
-                    <td className="px-2 py-2 font-medium">{c.symbol}</td>
-                    <td className="px-2 py-2">{c.accountName}</td>
-                    <td className="px-2 py-2">
+                    <td data-label="Mã" className="px-2 py-2 font-medium">{c.symbol}</td>
+                    <td data-label="Tài khoản" className="px-2 py-2">{c.accountName}</td>
+                    <td data-label="Mua" className="px-2 py-2">
                       {formatViDate(c.buyDate)} ·{" "}
                       {displayPrice(
                         c.buyPrice,
@@ -241,7 +229,7 @@ export function TplusPage() {
                         usd,
                       )}
                     </td>
-                    <td className="px-2 py-2">
+                    <td data-label="Bán" className="px-2 py-2">
                       {formatViDate(c.sellDate)} ·{" "}
                       {displayPrice(
                         c.sellPrice,
@@ -250,17 +238,17 @@ export function TplusPage() {
                         usd,
                       )}
                     </td>
-                    <td className="px-2 py-2 text-right font-mono">
+                    <td data-label="SL" className="px-2 py-2 text-right font-mono">
                       {c.sellQuantity}
                     </td>
-                    <td
+                    <td data-label="Lãi ròng"
                       className={`px-2 py-2 text-right font-mono ${signedClass(c.cryptoNetProfitUsd ?? c.netProfit)}`}
                     >
                       {c.assetType === "CRYPTO"
                         ? formatUsd(c.cryptoNetProfitUsd ?? 0)
                         : displayMoney(c.netProfit, currency, usd)}
                     </td>
-                    <td className="px-2 py-2">
+                    <td data-label="Trạng thái" className="px-2 py-2">
                       <Badge
                         tone={c.status === "COMPLETED" ? "profit" : "warn"}
                       >
