@@ -81,12 +81,12 @@ export function PixelBlackHole({
     const sleep = new Uint8Array(TOTAL);
     const baseOff = new Int32Array(NB + 1);
     const extraOff = new Int32Array(NB + 1);
-    const NAVY = [22, 50, 150];
+    const INK = [0, 0, 0];
     const styles = new Array<string>(NB);
     let lightMode = false;
 
     const buildStyles = (light: boolean) => {
-      const c = light ? NAVY : [255, 255, 255];
+      const c = light ? INK : [255, 255, 255];
       for (let b = 0; b < NB; b += 1) {
         const alpha = 0.15 + (0.85 * b) / (NB - 1);
         styles[b] =
@@ -661,11 +661,11 @@ export function PixelBlackHole({
     : staticMode
       ? hovered
         ? theme === "light"
-          ? "#0f1f4d"
+          ? "#000"
           : "#ddd"
         : "#666"
       : theme === "light"
-        ? "#0f1f4d"
+        ? "#000"
         : "#ddd";
 
   return (
