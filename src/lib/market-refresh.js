@@ -1,14 +1,16 @@
 /**
  * Resolve the price used during a single button-triggered market refresh.
  * Stock / ETF / Crypto use the live market fetch result if available.
- * DCDS uses the latest stored value, because there is no realtime public feed in this app.
+ * DCDS uses the NAV fetched from Fmarket.
+ * Returns undefined when the source gave nothing, so the old price and its timestamp stay untouched.
  *
- * @param {{ assetType?: string, symbol?: string | null, currentPrice?: number | null }} asset
+ * @param {{ assetType?: string, symbol?: string | null }} asset
  * @param {Record<string, number> | undefined} stockPx
  * @param {Record<string, number> | undefined} cryptoPx
+ * @param {number} [dcdsNav]
  * @returns {number | undefined}
  */
-export function resolveRefreshPrice(asset, stockPx, cryptoPx) {
+export function resolveRefreshPrice(asset, stockPx, cryptoPx, dcdsNav) {
   if (!asset) return undefined;
 
   const assetSymbol = typeof asset.symbol === "string" ? asset.symbol.toUpperCase() : "";
@@ -26,7 +28,7 @@ export function resolveRefreshPrice(asset, stockPx, cryptoPx) {
   }
 
   if (asset.assetType === "DCDS") {
-    return typeof asset.currentPrice === "number" && asset.currentPrice > 0 ? asset.currentPrice : undefined;
+    return typeof dcdsNav === "number" && dcdsNav > 0 ? dcdsNav : undefined;
   }
 
   return undefined;

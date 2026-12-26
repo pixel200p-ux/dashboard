@@ -104,13 +104,19 @@ export function AppShell() {
   const headerActionsRef = useRef<HTMLDivElement>(null);
 
   const lastPriceAt = useMemo(() => {
-    const times = (portfolio?.ledger.assets ?? [])
+    // Lấy giờ của mã đang giữ cũ nhất, để một mã mới cập nhật không che mã đang dùng giá cũ.
+    const held = new Set(
+      (portfolio?.state.holdings ?? []).filter((h) => h.quantity > 0).map((h) => h.assetId),
+    );
+    const heldAssets = (portfolio?.ledger.assets ?? []).filter((a) => held.has(a.id));
+    if (heldAssets.some((a) => !a.priceUpdatedAt)) return null;
+    const times = heldAssets
       .map((a) => a.priceUpdatedAt)
       .filter((t): t is string => Boolean(t))
       .map((t) => new Date(t).getTime())
       .filter((n) => Number.isFinite(n));
     if (times.length === 0) return null;
-    return new Date(Math.max(...times)).toISOString();
+    return new Date(Math.min(...times)).toISOString();
   }, [portfolio]);
 
   const stale = lastPriceAt != null && Date.now() - new Date(lastPriceAt).getTime() > 24 * 60 * 60 * 1000;

@@ -3,7 +3,7 @@
  */
 
 /**
- * @param {{ label: string, hasSymbols?: boolean, count?: number, fetchFailed?: boolean, detail?: string }} input
+ * @param {{ label: string, hasSymbols?: boolean, count?: number, fetchFailed?: boolean, missing?: string[], detail?: string }} input
  * @returns {Status}
  */
 export function buildMarketSourceStatus({
@@ -11,6 +11,7 @@ export function buildMarketSourceStatus({
   hasSymbols = false,
   count = 0,
   fetchFailed = false,
+  missing = [],
   detail,
 }) {
   if (!hasSymbols) {
@@ -26,6 +27,14 @@ export function buildMarketSourceStatus({
       ok: false,
       label,
       detail: detail ?? "lỗi nguồn dữ liệu",
+    };
+  }
+
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      label,
+      detail: detail ?? `${count} mã cập nhật, không lấy được: ${missing.join(", ")}`,
     };
   }
 

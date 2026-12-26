@@ -35,3 +35,15 @@ test("market source status treats zero symbols as success unless the source itse
   assert.equal(unreachableZero.ok, false);
   assert.match(unreachableZero.detail, /lỗi/);
 });
+
+test("market source status names the symbols that could not be fetched", () => {
+  const result = buildMarketSourceStatus({
+    label: "Crypto",
+    hasSymbols: true,
+    count: 1,
+    missing: ["ABC"],
+  });
+
+  assert.equal(result.ok, false);
+  assert.equal(result.detail, "1 mã cập nhật, không lấy được: ABC");
+});

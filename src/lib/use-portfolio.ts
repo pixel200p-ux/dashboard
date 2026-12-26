@@ -2,12 +2,12 @@ import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchPortfolio, type PortfolioPayload } from "@/lib/api/portfolio";
 import { ensurePortfolioPriceSnapshot } from "@/lib/api/prices";
-import { todayVnYmd } from "@/engine/dates";
 import { toast } from "sonner";
 
 export const PORTFOLIO_KEY = ["portfolio"] as const;
 
-let snapshotAttemptDate: string | null = null;
+// Mỗi lần tải trang chỉ hỏi một lần; server quyết định đây có phải lần đầu trong ngày không.
+let priceCheckStarted = false;
 
 export function usePortfolio() {
   const queryClient = useQueryClient();
@@ -18,17 +18,21 @@ export function usePortfolio() {
   });
 
   useEffect(() => {
-    if (!query.data || snapshotAttemptDate === todayVnYmd()) return;
-    const asOf = todayVnYmd();
-    snapshotAttemptDate = asOf;
+    if (!query.data || priceCheckStarted) return;
+    priceCheckStarted = true;
 
     void ensurePortfolioPriceSnapshot()
       .then((updated) => {
-        if (updated) queryClient.setQueryData(PORTFOLIO_KEY, updated);
+        if (!updated) return;
+        const { status, ...portfolio } = updated;
+        queryClient.setQueryData(PORTFOLIO_KEY, portfolio);
+        for (const entry of Object.values(status)) {
+          if (!entry.ok) toast.warning(`${entry.label}: thất bại (${entry.detail})`);
+        }
       })
       .catch((error: unknown) => {
-        snapshotAttemptDate = null;
         console.error("[price snapshot]", error);
+        toast.warning("Không tự cập nhật được giá. Bấm nút cập nhật giá để thử lại.");
       });
   }, [query.data, queryClient]);
 
