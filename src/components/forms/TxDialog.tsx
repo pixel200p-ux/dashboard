@@ -696,7 +696,7 @@ export function TxDialog() {
                     <Input
                       value={symbol}
                       onChange={(e) => setSymbol(e.target.value)}
-                      placeholder={kind === "CRYPTO" ? "BTC" : kind === "DCDS" ? "DCDS" : kind === "ETF" ? "ETF" : "MBB"}
+                      placeholder={kind === "CRYPTO" ? "BTC" : kind === "DCDS" ? "DCDS" : kind === "ETF" ? "E1VFVN30" : "MBB"}
                       required={!isBank}
                     />
                   )}

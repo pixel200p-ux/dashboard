@@ -34,6 +34,10 @@ const COINGECKO: Record<string, string> = {
   TRX: "tron",
   USDT: "tether",
   USDC: "usd-coin",
+  AAVE: "aave",
+  AR: "arweave",
+  HNT: "helium",
+  XAUT: "tether-gold",
 };
 
 async function fetchUsdVnd(): Promise<number | null> {

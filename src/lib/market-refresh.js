@@ -39,7 +39,7 @@ export function resolveRefreshPrice(asset, stockPx, cryptoPx, dcdsNav) {
  * @returns {string}
  */
 export function normalizeCryptoSymbol(symbol) {
-  const normalized = symbol.trim().toUpperCase();
+  const normalized = symbol.replace(/\s+/g, "").toUpperCase();
   const [base, quote, ...extra] = normalized.split("/");
   if (base && quote && extra.length === 0 && ["USD", "USDT", "USDC", "BUSD"].includes(quote)) {
     return base;
